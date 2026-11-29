@@ -193,13 +193,13 @@
   <section id="view-book" class="view">
     <button class="back" data-back>‹ Back</button>
     <div class="book-head">
-      <img data-cover src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="The Never King cover">
+      <img data-cover id="book-cover" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="The Never King cover">
       <h2>The Never King</h2>
       <div class="a">Nikki St. Crowe</div>
       <div class="s">Vicious Lost Boys · Book 1 · 4 hrs 47 mins</div>
     </div>
 
-    <div class="load-box">
+    <div class="load-box" id="load-box">
       <button class="load-btn" id="load-btn">Load the audiobook file</button>
       <div class="load-status" id="load-status">Pick the finished file — <b>The-Never-King-complete.mp3</b> — from your phone. It stays saved in this app on this device, so you only load it once.</div>
       <input type="file" id="file-input" accept="audio/*,.mp3,.m4a,.m4b" hidden>
@@ -357,6 +357,8 @@ const seek = document.getElementById("seek");
 const tCur = document.getElementById("t-cur");
 const nowPlaying = document.getElementById("now-playing");
 const loadStatus = document.getElementById("load-status");
+const loadBox = document.getElementById("load-box");
+function setLoadedUI(loaded){ if(loadBox) loadBox.style.display = loaded ? "none" : "block"; }
 let objectUrl = null;
 let speeds = [1, 1.25, 1.5], speedIdx = 0;
 
@@ -458,7 +460,7 @@ async function idbPut(key, blob){
 (async ()=>{
   try{
     const blob = await idbGet("never-king");
-    if(blob) setSource(blob, true);
+    if(blob){ setSource(blob, true); setLoadedUI(true); }
   }catch(e){ /* no stored file yet */ }
 })();
 
@@ -468,6 +470,7 @@ fileInput.addEventListener("change", async ()=>{
   const f = fileInput.files && fileInput.files[0];
   if(!f) return;
   setSource(f, false);
+  setLoadedUI(true);
   try{
     await idbPut("never-king", f);
   }catch(e){
@@ -475,6 +478,14 @@ fileInput.addEventListener("change", async ()=>{
   }
   playAudio();
 });
+
+/* secret reset: long-press the cover to bring the load panel back */
+const bookCover = document.getElementById("book-cover");
+if(bookCover){
+  let pressTimer = null;
+  bookCover.addEventListener("pointerdown", ()=>{ pressTimer = setTimeout(()=>{ setLoadedUI(false); loadStatus.innerHTML = "Load panel is back \u2014 pick a file to replace the saved one."; }, 1200); });
+  ["pointerup","pointerleave","pointercancel"].forEach(ev=>bookCover.addEventListener(ev, ()=>clearTimeout(pressTimer)));
+}
 
 /* ---------- media session (lock screen controls) ---------- */
 function updateMediaSession(){
