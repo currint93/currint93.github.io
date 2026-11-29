@@ -5,8 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Tiff's Audiobooks</title>
 <meta name="theme-color" content="#0c0a10">
-<link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon.svg">
+<link rel="manifest" id="manifest-link" href="manifest.json">
+<link rel="icon" id="favicon" href="icon.svg">
+<link rel="apple-touch-icon" id="apple-icon" href="icon.svg">
 <style>
   :root{
     --bg:#0c0a10; --panel:#17121f; --panel2:#1f1830; --line:#2c2342;
@@ -90,6 +91,18 @@
   .shelf-meta .t{font-family:Georgia,serif;font-size:20px}
   .shelf-meta .a{color:var(--muted);font-size:14px;margin-top:3px}
   .empty{color:var(--muted);font-size:14.5px;background:var(--panel);border:1px dashed var(--line);border-radius:14px;padding:16px;margin-top:12px;text-align:center;line-height:1.5}
+  .icon-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+  .icon-grid img{width:100%;aspect-ratio:1;border-radius:14px;cursor:pointer;border:2px solid var(--line);object-fit:cover;background:#000}
+  .icon-grid img.sel{border-color:var(--pink)}
+  .mono-box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:12px}
+  .mono-row{display:flex;align-items:center;gap:12px;margin-top:12px;font-size:14.5px;color:var(--muted)}
+  .mono-row:first-child{margin-top:0}
+  .mono-row input{width:56px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;color:var(--text);font-size:18px;text-align:center;padding:7px 0;font-family:Georgia,serif}
+  .swatches{display:flex;gap:8px;flex-wrap:wrap}
+  .swatch{width:32px;height:32px;border-radius:50%;border:2px solid var(--line);cursor:pointer;padding:0}
+  .swatch.sel{border-color:#fff}
+  #icon-preview{width:120px;height:120px;border-radius:26px;display:block;margin:14px auto;background:#000;object-fit:cover}
+  #icon-actions .loadbtn{margin-top:12px;text-align:center;text-decoration:none}
   /* bottom nav */
   nav{position:fixed;left:0;right:0;bottom:0;background:rgba(15,11,22,.97);border-top:1px solid var(--line);
     display:flex;z-index:10;padding-bottom:env(safe-area-inset-bottom)}
@@ -134,6 +147,14 @@
       <div class="section-title">Standalone</div>
       <p class="empty">No standalone audiobooks yet. When a finished standalone lands, it goes right here.</p>
     </div>
+    <div class="section-title">Make it yours</div>
+    <div class="card" id="studio-card">
+      <img src="icon.svg" alt="App icon">
+      <div class="meta">
+        <div class="t">Icon Studio</div>
+        <div class="a">Pick, upload, or design the app icon</div>
+      </div>
+    </div>
   </section>
 
   <!-- SERIES -->
@@ -141,6 +162,31 @@
     <button class="back" data-back>‹ Back</button>
     <div class="section-title" style="margin-top:6px">Vicious Lost Boys · Nikki St. Crowe</div>
     <div id="series-list"></div>
+  </section>
+
+  <!-- ICON STUDIO -->
+  <section id="view-studio" class="view">
+    <button class="back" id="studio-back">\u2039 Back</button>
+    <div class="section-title" style="margin-top:6px">Icon Studio</div>
+    <p class="hint" style="text-align:left">Pick one of ours, upload your own picture, or stamp your initial. After you set a new icon, remove the app from your home screen and add it back so the new one shows there.</p>
+    <div class="section-title">Ready-made</div>
+    <div class="icon-grid" id="icon-grid"></div>
+    <div class="section-title">Your own picture</div>
+    <label class="loadbtn" for="icon-file" style="margin-top:12px">Upload a picture</label>
+    <input type="file" id="icon-file" accept="image/*" style="display:none">
+    <div class="section-title">Monogram maker</div>
+    <div class="mono-box">
+      <div class="mono-row"><span>Letter</span><input id="mono-letter" maxlength="2" value="T"></div>
+      <div class="mono-row"><span>Background</span><div class="swatches" id="bg-swatches"></div></div>
+      <div class="mono-row"><span>Accent</span><div class="swatches" id="ac-swatches"></div></div>
+    </div>
+    <div id="icon-actions" style="display:none">
+      <div class="section-title">Preview</div>
+      <img id="icon-preview" alt="Your new icon">
+      <button class="loadbtn" id="icon-set">Set as app icon</button>
+      <a class="loadbtn alt" id="icon-download" download="tiffs-icon.jpg">Download the picture</a>
+      <p class="note" id="icon-status"></p>
+    </div>
   </section>
 
   <!-- BOOK -->
@@ -184,6 +230,7 @@
 </nav>
 
 <script src="cover-data.js"></script>
+<script src="icon-data.js"></script>
 <script>
 document.querySelectorAll("img[data-cover]").forEach(im=>{ if(window.COVER_DATA) im.src = window.COVER_DATA; });
 const CHAPTERS = [{"t": "Chapter 1", "s": 0.0, "d": 1046.36}, {"t": "Chapter 2", "s": 1046.36, "d": 275.74}, {"t": "Chapter 3", "s": 1322.1, "d": 789.87}, {"t": "Chapter 4", "s": 2111.97, "d": 620.96}, {"t": "Chapter 5", "s": 2732.93, "d": 310.97}, {"t": "Chapter 6", "s": 3043.91, "d": 1003.54}, {"t": "Chapter 7", "s": 4047.44, "d": 621.42}, {"t": "Chapter 8", "s": 4668.87, "d": 303.5}, {"t": "Chapter 9", "s": 4972.37, "d": 721.3}, {"t": "Chapter 10", "s": 5693.67, "d": 817.21}, {"t": "Chapter 11", "s": 6510.88, "d": 282.63}, {"t": "Chapter 12", "s": 6793.51, "d": 655.09}, {"t": "Chapter 13", "s": 7448.6, "d": 404.07}, {"t": "Chapter 14", "s": 7852.67, "d": 272.03}, {"t": "Chapter 15", "s": 8124.7, "d": 1503.07}, {"t": "Chapter 16", "s": 9627.76, "d": 318.06}, {"t": "Chapter 17", "s": 9945.83, "d": 828.85}, {"t": "Chapter 18", "s": 10774.67, "d": 195.14}, {"t": "Chapter 19", "s": 10969.81, "d": 436.06}, {"t": "Chapter 20", "s": 11405.87, "d": 267.18}, {"t": "Chapter 21", "s": 11673.06, "d": 600.91}, {"t": "Chapter 22", "s": 12273.97, "d": 186.73}, {"t": "Chapter 23", "s": 12460.7, "d": 608.77}, {"t": "Chapter 24", "s": 13069.47, "d": 864.88}, {"t": "Chapter 25", "s": 13934.35, "d": 629.23}, {"t": "Chapter 26", "s": 14563.59, "d": 125.49}, {"t": "Chapter 27", "s": 14689.07, "d": 301.74}, {"t": "Chapter 28", "s": 14990.81, "d": 494.13}, {"t": "Chapter 29", "s": 15484.94, "d": 343.94}, {"t": "Chapter 30", "s": 15828.88, "d": 322.05}, {"t": "Chapter 31", "s": 16150.93, "d": 611.24}, {"t": "Chapter 32", "s": 16762.17, "d": 330.61}, {"t": "Epilogue", "s": 17092.77, "d": 144.8}];
@@ -197,7 +244,7 @@ const SERIES_BOOKS = [
 ];
 
 /* ---------- views ---------- */
-const views = {search:"view-search", library:"view-library", series:"view-series", book:"view-book"};
+const views = {search:"view-search", library:"view-library", series:"view-series", book:"view-book", studio:"view-studio"};
 let lastTab = "search";
 function show(name){
   document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
@@ -441,6 +488,105 @@ function updateMediaSession(){
   navigator.mediaSession.setActionHandler("seekbackward", ()=>document.getElementById("back30").click());
   navigator.mediaSession.setActionHandler("seekforward", ()=>document.getElementById("fwd30").click());
 }
+
+/* ---------- icon studio ---------- */
+let pendingIcon = null;
+const iconActions = document.getElementById("icon-actions");
+const iconPreview = document.getElementById("icon-preview");
+const iconStatus = document.getElementById("icon-status");
+function setPending(url){
+  pendingIcon = url;
+  iconPreview.src = url;
+  document.getElementById("icon-download").href = url;
+  iconActions.style.display = "block";
+  iconStatus.textContent = "";
+}
+const igrid = document.getElementById("icon-grid");
+[...(window.ICON_PRESETS || []), window.COVER_DATA].forEach((src,i)=>{
+  if(!src) return;
+  const im = document.createElement("img");
+  im.src = src; im.alt = "Icon option " + (i+1);
+  im.onclick = ()=>{ document.querySelectorAll(".icon-grid img").forEach(x=>x.classList.remove("sel")); im.classList.add("sel"); setPending(src); };
+  igrid.appendChild(im);
+});
+document.getElementById("studio-card").onclick = ()=>show("studio");
+document.getElementById("studio-back").onclick = ()=>show("library");
+document.getElementById("icon-file").addEventListener("change", e=>{
+  const f = e.target.files[0];
+  if(!f) return;
+  const img = new Image();
+  img.onload = ()=>{
+    const c = document.createElement("canvas"); c.width = 512; c.height = 512;
+    const ctx = c.getContext("2d");
+    const s = Math.min(img.width, img.height);
+    ctx.drawImage(img, (img.width-s)/2, (img.height-s)/2, s, s, 0, 0, 512, 512);
+    URL.revokeObjectURL(img.src);
+    setPending(c.toDataURL("image/jpeg", 0.87));
+  };
+  img.src = URL.createObjectURL(f);
+});
+const MONO_COLORS = ["#0c0a10","#2a0e1a","#57101f","#7a1f3d","#123324","#101d33","#e8b4b8","#e2798f","#d9a441","#c0c4cc"];
+let monoBg = "#2a0e1a", monoAc = "#e8b4b8";
+function swatchRow(el, get, set){
+  MONO_COLORS.forEach(col=>{
+    const b = document.createElement("button");
+    b.className = "swatch" + (get()===col ? " sel" : "");
+    b.style.background = col;
+    b.onclick = ()=>{ set(col); el.querySelectorAll(".swatch").forEach(x=>x.classList.remove("sel")); b.classList.add("sel"); drawMono(); };
+    el.appendChild(b);
+  });
+}
+swatchRow(document.getElementById("bg-swatches"), ()=>monoBg, v=>{ monoBg = v; });
+swatchRow(document.getElementById("ac-swatches"), ()=>monoAc, v=>{ monoAc = v; });
+function drawMono(){
+  const letter = (document.getElementById("mono-letter").value || "T").slice(0,2);
+  const c = document.createElement("canvas"); c.width = 512; c.height = 512;
+  const x = c.getContext("2d");
+  x.fillStyle = monoBg; x.fillRect(0,0,512,512);
+  x.strokeStyle = monoAc; x.lineWidth = 10;
+  x.beginPath(); x.arc(256,256,218,0,Math.PI*2); x.stroke();
+  x.lineWidth = 3;
+  x.beginPath(); x.arc(256,256,196,0,Math.PI*2); x.stroke();
+  x.fillStyle = monoAc;
+  x.font = "600 " + (letter.length>1 ? 190 : 250) + "px Georgia, serif";
+  x.textAlign = "center"; x.textBaseline = "middle";
+  x.fillText(letter, 256, 268);
+  setPending(c.toDataURL("image/jpeg", 0.9));
+}
+document.getElementById("mono-letter").addEventListener("input", drawMono);
+drawMono();
+function idb2(){ return new Promise((res,rej)=>{ const r = indexedDB.open("tiffs-audiobooks", 2);
+  r.onupgradeneeded = ()=>{ const db = r.result; if(!db.objectStoreNames.contains("files")) db.createObjectStore("files"); if(!db.objectStoreNames.contains("icon")) db.createObjectStore("icon"); };
+  r.onsuccess = ()=>res(r.result); r.onerror = ()=>rej(r.error); }); }
+function applyIcon(url){
+  document.getElementById("favicon").href = url;
+  document.getElementById("apple-icon").href = url;
+  try{
+    const m = {name:"Tiff's Audiobooks", short_name:"Tiff's Books", start_url:".", scope:".", display:"standalone",
+      background_color:"#0c0a10", theme_color:"#0c0a10",
+      icons:[{src:url, sizes:"512x512", type:"image/jpeg", purpose:"any"}]};
+    document.getElementById("manifest-link").href = URL.createObjectURL(new Blob([JSON.stringify(m)], {type:"application/json"}));
+  }catch(e){}
+}
+document.getElementById("icon-set").onclick = async ()=>{
+  if(!pendingIcon) return;
+  applyIcon(pendingIcon);
+  try{
+    if(pendingIcon.length < 300000){ localStorage.setItem("tiffs-icon", pendingIcon); }
+    else { const blob = await (await fetch(pendingIcon)).blob(); const db = await idb2();
+      await new Promise((res,rej)=>{ const tx = db.transaction("icon","readwrite"); tx.objectStore("icon").put(blob,"current"); tx.oncomplete = res; tx.onerror = ()=>rej(tx.error); }); }
+    iconStatus.textContent = "Icon set. Re-add the app to your home screen to see it there.";
+  }catch(e){ iconStatus.textContent = "Icon set for this visit."; }
+};
+(async ()=>{
+  try{
+    const saved = localStorage.getItem("tiffs-icon");
+    if(saved){ applyIcon(saved); return; }
+    const db = await idb2();
+    const blob = await new Promise((res,rej)=>{ const rq = db.transaction("icon","readonly").objectStore("icon").get("current"); rq.onsuccess = ()=>res(rq.result); rq.onerror = ()=>rej(rq.error); });
+    if(blob) applyIcon(URL.createObjectURL(blob));
+  }catch(e){}
+})();
 
 /* ---------- service worker ---------- */
 if("serviceWorker" in navigator){ navigator.serviceWorker.register("sw.js").catch(()=>{}); }
