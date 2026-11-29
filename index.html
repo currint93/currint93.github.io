@@ -357,7 +357,7 @@ const loadStatus = document.getElementById("load-status");
 const loadBox = document.getElementById("load-box");
 function setLoadedUI(loaded){ if(loadBox) loadBox.style.display = loaded ? "none" : "block"; }
 let objectUrl = null;
-let speeds = [1, 1.25, 1.5], speedIdx = 0;
+let speeds = [1, 1.15, 1.25, 1.5], speedIdx = 0;
 
 function setSource(blob, restored){
   if(objectUrl) URL.revokeObjectURL(objectUrl);
