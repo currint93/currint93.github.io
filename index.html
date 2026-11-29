@@ -142,7 +142,7 @@
     <div class="player">
       <div class="now" id="now-playing">The Never King</div>
       <input type="range" id="seek" min="0" max="100" step="0.1" value="0">
-      <div class="times"><span id="t-cur">0:00</span><span id="t-dur">4:47:19</span></div>
+      <div class="times"><span id="t-cur">0:00</span><span id="t-book"></span><span id="t-dur">17:26</span></div>
       <div class="controls">
         <button class="cbtn" id="prev-ch">‹‹ Chapter</button>
         <button class="cbtn" id="back30">−30s</button>
@@ -292,14 +292,21 @@ audio.addEventListener("play", ()=>{ playBtn.textContent = "❚❚"; });
 audio.addEventListener("pause", ()=>{ playBtn.textContent = "▶"; savePos(); });
 audio.addEventListener("timeupdate", ()=>{
   const t = audio.currentTime || 0;
-  seek.value = (t / TOTAL) * 100;
-  tCur.textContent = fmt(t);
   const idx = chapterAt(t);
-  nowPlaying.textContent = CHAPTERS[idx] ? CHAPTERS[idx].t + " · The Never King" : "The Never King";
+  const ch = CHAPTERS[idx];
+  const local = ch ? (t - ch.s) : t;
+  seek.value = (ch && ch.d > 0) ? (local / ch.d) * 100 : 0;
+  tCur.textContent = fmt(local);
+  document.getElementById("t-dur").textContent = ch ? fmt(ch.d) : fmt(TOTAL);
+  document.getElementById("t-book").textContent = "Book " + fmt(t) + " / " + fmt(TOTAL);
+  nowPlaying.textContent = ch ? ch.t + " \u00b7 The Never King" : "The Never King";
   document.querySelectorAll(".ch-row").forEach((r,i)=>r.classList.toggle("current", i===idx));
 });
 audio.addEventListener("ended", ()=>{ playBtn.textContent = "▶"; });
-seek.addEventListener("input", ()=>{ seekTo((seek.value/100) * TOTAL); });
+seek.addEventListener("input", ()=>{
+  const ch = CHAPTERS[chapterAt(audio.currentTime || 0)];
+  if(ch) seekTo(ch.s + (seek.value/100) * ch.d);
+});
 function seekTo(t){ if(audio.src) audio.currentTime = t; }
 document.getElementById("back30").onclick = ()=>seekTo(Math.max(0, audio.currentTime - 30));
 document.getElementById("fwd30").onclick = ()=>seekTo(Math.min(TOTAL, audio.currentTime + 30));
