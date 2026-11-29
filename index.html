@@ -148,14 +148,6 @@
       <div class="section-title">Standalone</div>
       <p class="empty">No standalone audiobooks yet. When a finished standalone lands, it goes right here.</p>
     </div>
-    <div class="section-title">Make it yours</div>
-    <div class="card" id="studio-card">
-      <img src="icon.svg" alt="App icon">
-      <div class="meta">
-        <div class="t">Icon Studio</div>
-        <div class="a">Pick, upload, or design the app icon</div>
-      </div>
-    </div>
   </section>
 
   <!-- SERIES -->
@@ -525,7 +517,7 @@ const igrid = document.getElementById("icon-grid");
   im.onclick = ()=>{ document.querySelectorAll(".icon-grid img").forEach(x=>x.classList.remove("sel")); im.classList.add("sel"); setPending(src); };
   igrid.appendChild(im);
 });
-document.getElementById("studio-card").onclick = ()=>show("studio");
+const studioCard = document.getElementById("studio-card"); if(studioCard) studioCard.onclick = ()=>show("studio");
 document.getElementById("studio-back").onclick = ()=>show("library");
 document.getElementById("icon-file").addEventListener("change", e=>{
   const f = e.target.files[0];
