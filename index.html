@@ -216,6 +216,7 @@
       </div>
     </div>
 
+    <p class="hint" id="save-note" style="display:none"></p>
     <div class="chapters" id="chapter-list"></div>
     <audio id="audio" preload="metadata"></audio>
   </section>
@@ -471,18 +472,29 @@ fileInput.addEventListener("change", async ()=>{
   const f = fileInput.files && fileInput.files[0];
   if(!f) return;
   setSource(f, false);
+  setLoadedUI(true);
   playAudio();
+  const note = document.getElementById("save-note");
   try{
     await idbPut("never-king", f);
-    const check = await idbGet("never-king");
-    if(check && check.size === f.size){
+    let ok = false;
+    for(let tries = 0; tries < 3 && !ok; tries++){
+      const check = await idbGet("never-king");
+      ok = !!(check && check.size === f.size);
+      if(!ok) await new Promise(r=>setTimeout(r, 300));
+    }
+    if(ok){
       localStorage.setItem("nk-saved-size", String(f.size));
-      setLoadedUI(true);
-    } else {
-      loadStatus.innerHTML = "It's playing, but your phone wouldn't save it — free up some storage space, then load it once more so it sticks.";
+      if(note) note.style.display = "none";
+    } else if(note){
+      note.textContent = "Heads up: your phone couldn't save the book this time \u2014 storage is tight. It plays now; free up some space and load it once more so it sticks.";
+      note.style.display = "block";
     }
   }catch(e){
-    loadStatus.innerHTML = "It's playing, but your phone wouldn't save it — free up some storage space, then load it once more so it sticks.";
+    if(note){
+      note.textContent = "Heads up: your phone couldn't save the book this time \u2014 storage is tight. It plays now; free up some space and load it once more so it sticks.";
+      note.style.display = "block";
+    }
   }
 });
 
