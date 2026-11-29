@@ -67,7 +67,8 @@
   .now{font-family:Georgia,serif;font-size:18px;text-align:center;min-height:24px}
   .times{display:flex;justify-content:space-between;color:var(--muted);font-size:12.5px;margin-top:8px}
   input[type=range]{width:100%;accent-color:var(--accent);height:28px}
-  .controls{display:flex;justify-content:center;align-items:center;gap:14px;margin-top:6px;flex-wrap:wrap}
+  .controls{display:flex;flex-direction:column;gap:12px;margin-top:6px}
+  .crow{display:flex;justify-content:center;align-items:center;gap:14px;width:100%}
   .cbtn{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:999px;
     padding:11px 15px;font-size:14px;cursor:pointer}
   .cbtn:active{border-color:var(--accent)}
@@ -210,12 +211,16 @@
       <input type="range" id="seek" min="0" max="100" step="0.1" value="0">
       <div class="times"><span id="t-cur">0:00</span><span id="t-book"></span><span id="t-dur">17:26</span></div>
       <div class="controls">
-        <button class="cbtn" id="prev-ch">‹‹ Chapter</button>
-        <button class="cbtn" id="back30">−30s</button>
-        <button class="play" id="play-btn">▶</button>
-        <button class="cbtn" id="fwd30">+30s</button>
-        <button class="cbtn" id="next-ch">Chapter ››</button>
-        <button class="cbtn" id="speed-btn">1×</button>
+        <div class="crow">
+          <button class="cbtn" id="back30">\u221230s</button>
+          <button class="play" id="play-btn">\u25b6</button>
+          <button class="cbtn" id="fwd30">+30s</button>
+        </div>
+        <div class="crow">
+          <button class="cbtn" id="prev-ch">\u2039\u2039 Chapter</button>
+          <button class="cbtn" id="speed-btn">1\u00d7</button>
+          <button class="cbtn" id="next-ch">Chapter \u203a\u203a</button>
+        </div>
       </div>
     </div>
 
