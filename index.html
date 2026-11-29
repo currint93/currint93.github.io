@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tiff's Audiobooks</title>
+<meta name="theme-color" content="#0c0a10">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<style>
+  :root{
+    --bg:#0c0a10; --panel:#17121f; --panel2:#1f1830; --line:#2c2342;
+    --text:#f2ecf7; --muted:#a99cc0; --accent:#c2183a; --accent2:#e8446a;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  header{padding:20px 18px 6px;text-align:center}
+  header h1{font-family:Georgia,"Times New Roman",serif;font-size:30px;margin:0;letter-spacing:.5px}
+  header h1 span{color:var(--accent2)}
+  header p{color:var(--muted);margin:4px 0 0;font-size:13px;letter-spacing:2px;text-transform:uppercase}
+  main{padding:10px 16px 110px;max-width:640px;margin:0 auto}
+  .view{display:none}
+  .view.active{display:block}
+  /* search */
+  .search-wrap{margin-top:26px}
+  .search-wrap input{width:100%;padding:18px 20px;font-size:19px;border-radius:16px;
+    border:1px solid var(--line);background:var(--panel);color:var(--text);outline:none}
+  .search-wrap input:focus{border-color:var(--accent)}
+  .hint{color:var(--muted);text-align:center;margin-top:16px;font-size:14px;line-height:1.5}
+  /* cards */
+  .card{display:flex;gap:14px;background:var(--panel);border:1px solid var(--line);
+    border-radius:16px;padding:14px;margin-top:14px;cursor:pointer;align-items:center}
+  .card:active{background:var(--panel2)}
+  .card img{width:62px;height:96px;object-fit:cover;border-radius:8px;flex:none;background:#000}
+  .card .meta{min-width:0}
+  .card .t{font-family:Georgia,serif;font-size:19px;line-height:1.25}
+  .card .a{color:var(--muted);font-size:14px;margin-top:3px}
+  .badge{display:inline-block;margin-top:8px;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;
+    color:#fff;background:var(--accent);border-radius:999px;padding:4px 10px}
+  .badge.soon{background:#3a3350;color:var(--muted)}
+  .section-title{font-size:13px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin:24px 2px 2px}
+  /* series list */
+  .book-row{display:flex;gap:14px;align-items:center;background:var(--panel);border:1px solid var(--line);
+    border-radius:14px;padding:12px 14px;margin-top:10px}
+  .book-row img{width:44px;height:68px;object-fit:cover;border-radius:6px;background:#000;flex:none}
+  .book-row .n{color:var(--muted);font-size:12px;letter-spacing:1.5px;text-transform:uppercase}
+  .book-row .t{font-family:Georgia,serif;font-size:17px}
+  .book-row.ready{cursor:pointer}
+  .book-row.dim{opacity:.55}
+  /* book page */
+  .back{background:none;border:none;color:var(--accent2);font-size:16px;padding:8px 0;cursor:pointer}
+  .book-head{text-align:center;padding-top:4px}
+  .book-head img{width:190px;height:294px;object-fit:cover;border-radius:12px;
+    box-shadow:0 14px 44px rgba(0,0,0,.65);background:#000}
+  .book-head h2{font-family:Georgia,serif;font-size:27px;margin:16px 0 2px}
+  .book-head .a{color:var(--muted);font-size:15px}
+  .book-head .s{color:var(--muted);font-size:13px;margin-top:4px;letter-spacing:1px;text-transform:uppercase}
+  .load-box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:20px;text-align:center}
+  .load-btn{display:inline-block;background:var(--accent);color:#fff;border:none;border-radius:999px;
+    padding:14px 26px;font-size:16px;font-weight:600;cursor:pointer}
+  .load-btn:active{background:var(--accent2)}
+  .load-status{color:var(--muted);font-size:13.5px;margin-top:10px;line-height:1.5}
+  /* player */
+  .player{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px 16px;margin-top:16px}
+  .now{font-family:Georgia,serif;font-size:18px;text-align:center;min-height:24px}
+  .times{display:flex;justify-content:space-between;color:var(--muted);font-size:12.5px;margin-top:8px}
+  input[type=range]{width:100%;accent-color:var(--accent);height:28px}
+  .controls{display:flex;justify-content:center;align-items:center;gap:14px;margin-top:6px;flex-wrap:wrap}
+  .cbtn{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:999px;
+    padding:11px 15px;font-size:14px;cursor:pointer}
+  .cbtn:active{border-color:var(--accent)}
+  .play{width:74px;height:74px;border-radius:50%;background:var(--accent);border:none;color:#fff;
+    font-size:29px;cursor:pointer;line-height:1}
+  .play:active{background:var(--accent2)}
+  .chapters{margin-top:18px}
+  .ch-row{display:flex;justify-content:space-between;gap:10px;padding:12px 12px;border-bottom:1px solid var(--line);
+    cursor:pointer;font-size:15.5px}
+  .ch-row .d{color:var(--muted);font-size:13px;flex:none}
+  .ch-row.current{color:var(--accent2);font-weight:600}
+  /* bottom nav */
+  nav{position:fixed;left:0;right:0;bottom:0;background:rgba(15,11,22,.97);border-top:1px solid var(--line);
+    display:flex;z-index:10;padding-bottom:env(safe-area-inset-bottom)}
+  nav button{flex:1;background:none;border:none;color:var(--muted);font-size:15px;padding:15px 0 13px;cursor:pointer;letter-spacing:.4px}
+  nav button.active{color:var(--accent2);font-weight:700}
+</style>
+</head>
+<body>
+<header>
+  <h1>Tiff's <span>Audiobooks</span></h1>
+  <p>Pretty outside · Dangerous inside</p>
+</header>
+
+<main>
+  <!-- SEARCH (home) -->
+  <section id="view-search" class="view active">
+    <div class="search-wrap">
+      <input id="search-input" type="search" placeholder="Search your audiobooks…" autocomplete="off">
+    </div>
+    <div id="search-results"></div>
+    <p class="hint" id="search-hint">Your finished immersive audiobooks live here.<br>Search a title, an author, or a series.</p>
+  </section>
+
+  <!-- LIBRARY -->
+  <section id="view-library" class="view">
+    <div class="section-title">Ready to listen</div>
+    <div id="library-list"></div>
+    <div class="section-title">Series</div>
+    <div class="card" id="series-card">
+      <img data-cover src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="Vicious Lost Boys series">
+      <div class="meta">
+        <div class="t">Vicious Lost Boys</div>
+        <div class="a">Nikki St. Crowe · 4 books</div>
+        <span class="badge">1 ready</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- SERIES -->
+  <section id="view-series" class="view">
+    <button class="back" data-back>‹ Back</button>
+    <div class="section-title" style="margin-top:6px">Vicious Lost Boys · Nikki St. Crowe</div>
+    <div id="series-list"></div>
+  </section>
+
+  <!-- BOOK -->
+  <section id="view-book" class="view">
+    <button class="back" data-back>‹ Back</button>
+    <div class="book-head">
+      <img data-cover src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="The Never King cover">
+      <h2>The Never King</h2>
+      <div class="a">Nikki St. Crowe</div>
+      <div class="s">Vicious Lost Boys · Book 1 · 4 hrs 47 mins</div>
+    </div>
+
+    <div class="load-box">
+      <button class="load-btn" id="load-btn">Load the audiobook file</button>
+      <div class="load-status" id="load-status">Pick the finished file — <b>The-Never-King-complete.mp3</b> — from your phone. It stays saved in this app on this device, so you only load it once.</div>
+      <input type="file" id="file-input" accept="audio/*,.mp3,.m4a,.m4b" hidden>
+    </div>
+
+    <div class="player">
+      <div class="now" id="now-playing">The Never King</div>
+      <input type="range" id="seek" min="0" max="100" step="0.1" value="0">
+      <div class="times"><span id="t-cur">0:00</span><span id="t-dur">4:47:19</span></div>
+      <div class="controls">
+        <button class="cbtn" id="prev-ch">‹‹ Chapter</button>
+        <button class="cbtn" id="back30">−30s</button>
+        <button class="play" id="play-btn">▶</button>
+        <button class="cbtn" id="fwd30">+30s</button>
+        <button class="cbtn" id="next-ch">Chapter ››</button>
+        <button class="cbtn" id="speed-btn">1×</button>
+      </div>
+    </div>
+
+    <div class="chapters" id="chapter-list"></div>
+    <audio id="audio" preload="metadata"></audio>
+  </section>
+</main>
+
+<nav>
+  <button id="tab-search" class="active">Search</button>
+  <button id="tab-library">My Audiobooks</button>
+</nav>
+
+<script src="cover-data.js"></script>
+<script>
+document.querySelectorAll("img[data-cover]").forEach(im=>{ if(window.COVER_DATA) im.src = window.COVER_DATA; });
+const CHAPTERS = [{"t": "Chapter 1", "s": 0.0, "d": 1046.36}, {"t": "Chapter 2", "s": 1046.36, "d": 275.74}, {"t": "Chapter 3", "s": 1322.1, "d": 789.87}, {"t": "Chapter 4", "s": 2111.97, "d": 620.96}, {"t": "Chapter 5", "s": 2732.93, "d": 310.97}, {"t": "Chapter 6", "s": 3043.91, "d": 1003.54}, {"t": "Chapter 7", "s": 4047.44, "d": 621.42}, {"t": "Chapter 8", "s": 4668.87, "d": 303.5}, {"t": "Chapter 9", "s": 4972.37, "d": 721.3}, {"t": "Chapter 10", "s": 5693.67, "d": 817.21}, {"t": "Chapter 11", "s": 6510.88, "d": 282.63}, {"t": "Chapter 12", "s": 6793.51, "d": 655.09}, {"t": "Chapter 13", "s": 7448.6, "d": 404.07}, {"t": "Chapter 14", "s": 7852.67, "d": 272.03}, {"t": "Chapter 15", "s": 8124.7, "d": 1503.07}, {"t": "Chapter 16", "s": 9627.76, "d": 318.06}, {"t": "Chapter 17", "s": 9945.83, "d": 828.85}, {"t": "Chapter 18", "s": 10774.67, "d": 195.14}, {"t": "Chapter 19", "s": 10969.81, "d": 436.06}, {"t": "Chapter 20", "s": 11405.87, "d": 267.18}, {"t": "Chapter 21", "s": 11673.06, "d": 600.91}, {"t": "Chapter 22", "s": 12273.97, "d": 186.73}, {"t": "Chapter 23", "s": 12460.7, "d": 608.77}, {"t": "Chapter 24", "s": 13069.47, "d": 864.88}, {"t": "Chapter 25", "s": 13934.35, "d": 629.23}, {"t": "Chapter 26", "s": 14563.59, "d": 125.49}, {"t": "Chapter 27", "s": 14689.07, "d": 301.74}, {"t": "Chapter 28", "s": 14990.81, "d": 494.13}, {"t": "Chapter 29", "s": 15484.94, "d": 343.94}, {"t": "Chapter 30", "s": 15828.88, "d": 322.05}, {"t": "Chapter 31", "s": 16150.93, "d": 611.24}, {"t": "Chapter 32", "s": 16762.17, "d": 330.61}, {"t": "Epilogue", "s": 17092.77, "d": 144.8}];
+const TOTAL = 17237.6;
+const BOOK = {title:"The Never King", author:"Nikki St. Crowe", series:"Vicious Lost Boys", cover:"icon.svg"};
+const SERIES_BOOKS = [
+  {n:1, title:"The Never King", ready:true},
+  {n:2, title:"The Dark One", ready:false},
+  {n:3, title:"Their Vicious Darling", ready:false},
+  {n:4, title:"The Fae Princes", ready:false}
+];
+
+/* ---------- views ---------- */
+const views = {search:"view-search", library:"view-library", series:"view-series", book:"view-book"};
+let lastTab = "search";
+function show(name){
+  document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
+  document.getElementById(views[name]).classList.add("active");
+  if(name==="search"||name==="library"){ lastTab = name; }
+  document.getElementById("tab-search").classList.toggle("active", lastTab==="search");
+  document.getElementById("tab-library").classList.toggle("active", lastTab==="library");
+  window.scrollTo(0,0);
+}
+document.getElementById("tab-search").onclick = ()=>show("search");
+document.getElementById("tab-library").onclick = ()=>show("library");
+document.querySelectorAll("[data-back]").forEach(b=>b.onclick=()=>show(lastTab));
+
+/* ---------- cards ---------- */
+function bookCard(){
+  const d = document.createElement("div");
+  d.className = "card";
+  d.innerHTML = '<img src="' + (window.COVER_DATA || "icon.svg") + '" alt="The Never King cover"><div class="meta">' +
+    '<div class="t">The Never King</div><div class="a">Nikki St. Crowe · Vicious Lost Boys, Book 1</div>' +
+    '<span class="badge">Ready</span></div>';
+  d.onclick = ()=>show("book");
+  return d;
+}
+document.getElementById("library-list").appendChild(bookCard());
+document.getElementById("series-card").onclick = ()=>show("series");
+
+const sl = document.getElementById("series-list");
+SERIES_BOOKS.forEach(b=>{
+  const r = document.createElement("div");
+  r.className = "book-row " + (b.ready ? "ready" : "dim");
+  r.innerHTML = '<img src="' + (window.COVER_DATA || "icon.svg") + '" alt=""><div><div class="n">Book ' + b.n + '</div>' +
+    '<div class="t">' + b.title + '</div></div>' +
+    (b.ready ? '<span class="badge" style="margin-left:auto">Ready</span>'
+             : '<span class="badge soon" style="margin-left:auto">Not built yet</span>');
+  if(b.ready) r.onclick = ()=>show("book");
+  sl.appendChild(r);
+});
+
+/* ---------- search ---------- */
+const sInput = document.getElementById("search-input");
+const sResults = document.getElementById("search-results");
+const sHint = document.getElementById("search-hint");
+sInput.addEventListener("input", ()=>{
+  const q = sInput.value.trim().toLowerCase();
+  sResults.innerHTML = "";
+  if(!q){ sHint.style.display="block"; return; }
+  const hay = "the never king nikki st crowe vicious lost boys peter pan winnie darling";
+  if(hay.includes(q) || q.split(/\s+/).some(w=>w.length>2 && hay.includes(w))){
+    sResults.appendChild(bookCard());
+    sHint.style.display="none";
+  } else {
+    sHint.style.display="block";
+    sHint.textContent = "Nothing ready by that name yet.";
+  }
+});
+
+/* ---------- chapters ---------- */
+function fmt(sec){
+  sec = Math.max(0, Math.floor(sec));
+  const h = Math.floor(sec/3600), m = Math.floor((sec%3600)/60), s = sec%60;
+  const mm = h>0 ? String(m).padStart(2,"0") : m;
+  const ss = String(s).padStart(2,"0");
+  return (h>0 ? h+":" : "") + mm + ":" + ss;
+}
+const chList = document.getElementById("chapter-list");
+CHAPTERS.forEach((c,i)=>{
+  const r = document.createElement("div");
+  r.className = "ch-row"; r.id = "ch-" + i;
+  r.innerHTML = "<span>" + c.t + "</span><span class='d'>" + fmt(c.d) + "</span>";
+  r.onclick = ()=>{ seekTo(c.s); playAudio(); };
+  chList.appendChild(r);
+});
+function chapterAt(t){
+  let idx = 0;
+  for(let i=0;i<CHAPTERS.length;i++){ if(t >= CHAPTERS[i].s - 0.01) idx = i; }
+  return idx;
+}
+
+/* ---------- audio + storage ---------- */
+const audio = document.getElementById("audio");
+const playBtn = document.getElementById("play-btn");
+const seek = document.getElementById("seek");
+const tCur = document.getElementById("t-cur");
+const nowPlaying = document.getElementById("now-playing");
+const loadStatus = document.getElementById("load-status");
+let objectUrl = null;
+let speeds = [1, 1.25, 1.5], speedIdx = 0;
+
+function setSource(blob, restored){
+  if(objectUrl) URL.revokeObjectURL(objectUrl);
+  objectUrl = URL.createObjectURL(blob);
+  audio.src = objectUrl;
+  const pos = parseFloat(localStorage.getItem("nk-pos") || "0");
+  audio.addEventListener("loadedmetadata", function h(){
+    audio.removeEventListener("loadedmetadata", h);
+    if(pos > 0 && pos < audio.duration - 5) audio.currentTime = pos;
+  });
+  loadStatus.innerHTML = restored
+    ? "Loaded from this device — press play. Your place is saved as you listen."
+    : "Loaded and saved in this app on this device — press play.";
+  updateMediaSession();
+}
+function playAudio(){
+  if(!audio.src){
+    loadStatus.innerHTML = "Load the audiobook file first — tap <b>Load the audiobook file</b> above and pick <b>The-Never-King-complete.mp3</b>.";
+    return;
+  }
+  audio.play();
+}
+playBtn.onclick = ()=>{ audio.paused ? playAudio() : audio.pause(); };
+audio.addEventListener("play", ()=>{ playBtn.textContent = "❚❚"; });
+audio.addEventListener("pause", ()=>{ playBtn.textContent = "▶"; savePos(); });
+audio.addEventListener("timeupdate", ()=>{
+  const t = audio.currentTime || 0;
+  seek.value = (t / TOTAL) * 100;
+  tCur.textContent = fmt(t);
+  const idx = chapterAt(t);
+  nowPlaying.textContent = CHAPTERS[idx] ? CHAPTERS[idx].t + " · The Never King" : "The Never King";
+  document.querySelectorAll(".ch-row").forEach((r,i)=>r.classList.toggle("current", i===idx));
+});
+audio.addEventListener("ended", ()=>{ playBtn.textContent = "▶"; });
+seek.addEventListener("input", ()=>{ seekTo((seek.value/100) * TOTAL); });
+function seekTo(t){ if(audio.src) audio.currentTime = t; }
+document.getElementById("back30").onclick = ()=>seekTo(Math.max(0, audio.currentTime - 30));
+document.getElementById("fwd30").onclick = ()=>seekTo(Math.min(TOTAL, audio.currentTime + 30));
+document.getElementById("prev-ch").onclick = ()=>{
+  const i = chapterAt(audio.currentTime);
+  seekTo(CHAPTERS[Math.max(0, (audio.currentTime - CHAPTERS[i].s > 3) ? i : i-1)].s);
+};
+document.getElementById("next-ch").onclick = ()=>{
+  const i = chapterAt(audio.currentTime);
+  if(i < CHAPTERS.length-1) seekTo(CHAPTERS[i+1].s);
+};
+const speedBtn = document.getElementById("speed-btn");
+speedBtn.onclick = ()=>{
+  speedIdx = (speedIdx + 1) % speeds.length;
+  audio.playbackRate = speeds[speedIdx];
+  speedBtn.textContent = speeds[speedIdx] + "×";
+  localStorage.setItem("nk-speed", String(speedIdx));
+};
+const savedSpeed = parseInt(localStorage.getItem("nk-speed") || "0");
+if(savedSpeed >= 0 && savedSpeed < speeds.length){
+  speedIdx = savedSpeed; audio.playbackRate = speeds[speedIdx]; speedBtn.textContent = speeds[speedIdx] + "×";
+}
+let saveTimer = null;
+function savePos(){
+  if(audio.src && audio.currentTime > 0) localStorage.setItem("nk-pos", String(audio.currentTime));
+}
+setInterval(savePos, 5000);
+
+/* IndexedDB: keep the file on this device */
+function idbOpen(){
+  return new Promise((res, rej)=>{
+    const r = indexedDB.open("tiffs-audiobooks", 1);
+    r.onupgradeneeded = ()=>r.result.createObjectStore("files");
+    r.onsuccess = ()=>res(r.result);
+    r.onerror = ()=>rej(r.error);
+  });
+}
+async function idbGet(key){
+  const db = await idbOpen();
+  return new Promise((res, rej)=>{
+    const q = db.transaction("files").objectStore("files").get(key);
+    q.onsuccess = ()=>res(q.result || null);
+    q.onerror = ()=>rej(q.error);
+  });
+}
+async function idbPut(key, blob){
+  const db = await idbOpen();
+  return new Promise((res, rej)=>{
+    const tx = db.transaction("files", "readwrite");
+    tx.objectStore("files").put(blob, key);
+    tx.oncomplete = ()=>res(true);
+    tx.onerror = ()=>rej(tx.error);
+  });
+}
+(async ()=>{
+  try{
+    const blob = await idbGet("never-king");
+    if(blob) setSource(blob, true);
+  }catch(e){ /* no stored file yet */ }
+})();
+
+const fileInput = document.getElementById("file-input");
+document.getElementById("load-btn").onclick = ()=>fileInput.click();
+fileInput.addEventListener("change", async ()=>{
+  const f = fileInput.files && fileInput.files[0];
+  if(!f) return;
+  setSource(f, false);
+  try{
+    await idbPut("never-king", f);
+  }catch(e){
+    loadStatus.innerHTML = "Playing now. This browser wouldn't store a file that big, so load it again next visit — it still plays fine this time.";
+  }
+  playAudio();
+});
+
+/* ---------- media session (lock screen controls) ---------- */
+function updateMediaSession(){
+  if(!("mediaSession" in navigator)) return;
+  navigator.mediaSession.metadata = new MediaMetadata({
+    title: "The Never King", artist: "Nikki St. Crowe", album: "Vicious Lost Boys · Book 1",
+    artwork: [{src: window.COVER_DATA || "icon.svg", sizes:"640x960", type:"image/jpeg"}]
+  });
+  navigator.mediaSession.setActionHandler("previoustrack", ()=>document.getElementById("prev-ch").click());
+  navigator.mediaSession.setActionHandler("nexttrack", ()=>document.getElementById("next-ch").click());
+  navigator.mediaSession.setActionHandler("seekbackward", ()=>document.getElementById("back30").click());
+  navigator.mediaSession.setActionHandler("seekforward", ()=>document.getElementById("fwd30").click());
+}
+
+/* ---------- service worker ---------- */
+if("serviceWorker" in navigator){ navigator.serviceWorker.register("sw.js").catch(()=>{}); }
+</script>
+</body>
+</html>
