@@ -455,9 +455,13 @@ async function idbPut(key, blob){
   });
 }
 (async ()=>{
+  try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}
   try{
     const blob = await idbGet("never-king");
     if(blob){ setSource(blob, true); setLoadedUI(true); }
+    else if(localStorage.getItem("nk-saved-size")){
+      loadStatus.innerHTML = "Your phone cleared the saved book to free up space — load the file once more and it will save again.";
+    }
   }catch(e){ /* no stored file yet */ }
 })();
 
@@ -467,13 +471,19 @@ fileInput.addEventListener("change", async ()=>{
   const f = fileInput.files && fileInput.files[0];
   if(!f) return;
   setSource(f, false);
-  setLoadedUI(true);
+  playAudio();
   try{
     await idbPut("never-king", f);
+    const check = await idbGet("never-king");
+    if(check && check.size === f.size){
+      localStorage.setItem("nk-saved-size", String(f.size));
+      setLoadedUI(true);
+    } else {
+      loadStatus.innerHTML = "It's playing, but your phone wouldn't save it — free up some storage space, then load it once more so it sticks.";
+    }
   }catch(e){
-    loadStatus.innerHTML = "Playing now. This browser wouldn't store a file that big, so load it again next visit — it still plays fine this time.";
+    loadStatus.innerHTML = "It's playing, but your phone wouldn't save it — free up some storage space, then load it once more so it sticks.";
   }
-  playAudio();
 });
 
 /* secret reset: long-press the cover to bring the load panel back */
