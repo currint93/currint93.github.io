@@ -78,6 +78,18 @@
     cursor:pointer;font-size:15.5px}
   .ch-row .d{color:var(--muted);font-size:13px;flex:none}
   .ch-row.current{color:var(--accent2);font-weight:600}
+  /* filter chips */
+  .chips{display:flex;gap:8px;margin-top:18px}
+  .chip{background:var(--panel);border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:9px 18px;font-size:14.5px;cursor:pointer}
+  .chip.active{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  /* series shelf card */
+  .shelf-card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px;margin-top:14px;cursor:pointer}
+  .shelf-card:active{background:var(--panel2)}
+  .shelf-card img{width:100%;height:auto;display:block;border-radius:10px;background:#000}
+  .shelf-meta{padding:12px 4px 2px}
+  .shelf-meta .t{font-family:Georgia,serif;font-size:20px}
+  .shelf-meta .a{color:var(--muted);font-size:14px;margin-top:3px}
+  .empty{color:var(--muted);font-size:14.5px;background:var(--panel);border:1px dashed var(--line);border-radius:14px;padding:16px;margin-top:12px;text-align:center;line-height:1.5}
   /* bottom nav */
   nav{position:fixed;left:0;right:0;bottom:0;background:rgba(15,11,22,.97);border-top:1px solid var(--line);
     display:flex;z-index:10;padding-bottom:env(safe-area-inset-bottom)}
@@ -98,21 +110,29 @@
       <input id="search-input" type="search" placeholder="Search your audiobooks…" autocomplete="off">
     </div>
     <div id="search-results"></div>
-    <p class="hint" id="search-hint">Your finished immersive audiobooks live here.<br>Search a title, an author, or a series.</p>
+    <p class="hint" id="search-hint">Your finished immersive audiobooks live here.<br>Search a title, an author, a trope, a kink \u2014 anything.</p>
   </section>
 
   <!-- LIBRARY -->
   <section id="view-library" class="view">
-    <div class="section-title">Ready to listen</div>
-    <div id="library-list"></div>
-    <div class="section-title">Series</div>
-    <div class="card" id="series-card">
-      <img data-cover src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="Vicious Lost Boys series">
-      <div class="meta">
-        <div class="t">Vicious Lost Boys</div>
-        <div class="a">Nikki St. Crowe · 4 books</div>
-        <span class="badge">1 ready</span>
+    <div class="chips">
+      <button class="chip active" data-filter="all">All</button>
+      <button class="chip" data-filter="series">Series</button>
+      <button class="chip" data-filter="standalone">Standalone</button>
+    </div>
+    <div id="shelf-series">
+      <div class="section-title">Series shelves</div>
+      <div class="shelf-card" id="series-card">
+        <img id="series-img" alt="Vicious Lost Boys \u2014 all four books">
+        <div class="shelf-meta">
+          <div class="t">Vicious Lost Boys</div>
+          <div class="a">Nikki St. Crowe \u00b7 4 books \u00b7 1 ready</div>
+        </div>
       </div>
+    </div>
+    <div id="shelf-standalone">
+      <div class="section-title">Standalone</div>
+      <p class="empty">No standalone audiobooks yet. When a finished standalone lands, it goes right here.</p>
     </div>
   </section>
 
@@ -191,24 +211,47 @@ document.getElementById("tab-search").onclick = ()=>show("search");
 document.getElementById("tab-library").onclick = ()=>show("library");
 document.querySelectorAll("[data-back]").forEach(b=>b.onclick=()=>show(lastTab));
 
-/* ---------- cards ---------- */
-function bookCard(){
+/* ---------- catalog + cards ---------- */
+const CATALOG = [
+  {n:1, title:"The Never King", author:"Nikki St. Crowe", series:"Vicious Lost Boys", type:"series", ready:true,
+   tags:"why choose reverse harem mfmmm fairytale retelling peter pan retelling touch her and die enemies to lovers morally gray villain gets the girl kidnapping forced proximity dark romance aged up hate kissing spicy romantasy winnie darling peter pan lost boys neverland"},
+  {n:2, title:"The Dark One", author:"Nikki St. Crowe", series:"Vicious Lost Boys", type:"series", ready:false,
+   tags:"dark romance peter pan retelling fairytale retelling morally gray enemies to lovers villain gets the girl spicy romantasy lost boys neverland hook chase"},
+  {n:3, title:"Their Vicious Darling", author:"Nikki St. Crowe", series:"Vicious Lost Boys", type:"series", ready:false,
+   tags:"dark romance peter pan retelling fairytale retelling morally gray why choose spicy romantasy lost boys neverland darling"},
+  {n:4, title:"The Fae Princes", author:"Nikki St. Crowe", series:"Vicious Lost Boys", type:"series", ready:false,
+   tags:"dark romance peter pan retelling fairytale retelling fae princes morally gray spicy romantasy lost boys neverland"}
+];
+function coverFor(b){ return (window.COVERS && window.COVERS[String(b.n)]) || window.COVER_DATA || "icon.svg"; }
+function catalogCard(b){
   const d = document.createElement("div");
   d.className = "card";
-  d.innerHTML = '<img src="' + (window.COVER_DATA || "icon.svg") + '" alt="The Never King cover"><div class="meta">' +
-    '<div class="t">The Never King</div><div class="a">Nikki St. Crowe · Vicious Lost Boys, Book 1</div>' +
-    '<span class="badge">Ready</span></div>';
-  d.onclick = ()=>show("book");
+  d.innerHTML = '<img src="' + coverFor(b) + '" alt=""><div class="meta">' +
+    '<div class="t">' + b.title + '</div><div class="a">' + b.author + (b.series ? ' \u00b7 ' + b.series + ', Book ' + b.n : ' \u00b7 Standalone') + '</div>' +
+    (b.ready ? '<span class="badge">Ready</span>' : '<span class="badge soon">Not built yet</span>') + '</div>';
+  d.onclick = ()=>{ if(b.ready) show("book"); else show("series"); };
   return d;
 }
-document.getElementById("library-list").appendChild(bookCard());
+const seriesImg = document.getElementById("series-img");
+if(seriesImg && window.SERIES_IMG) seriesImg.src = window.SERIES_IMG;
 document.getElementById("series-card").onclick = ()=>show("series");
 
+/* shelf filter: All / Series / Standalone */
+document.querySelectorAll(".chip").forEach(chip=>{
+  chip.onclick = ()=>{
+    document.querySelectorAll(".chip").forEach(c=>c.classList.remove("active"));
+    chip.classList.add("active");
+    const f = chip.dataset.filter;
+    document.getElementById("shelf-series").style.display = (f==="all"||f==="series") ? "block" : "none";
+    document.getElementById("shelf-standalone").style.display = (f==="all"||f==="standalone") ? "block" : "none";
+  };
+});
+
 const sl = document.getElementById("series-list");
-SERIES_BOOKS.forEach(b=>{
+CATALOG.forEach(b=>{
   const r = document.createElement("div");
   r.className = "book-row " + (b.ready ? "ready" : "dim");
-  r.innerHTML = '<img src="' + (window.COVER_DATA || "icon.svg") + '" alt=""><div><div class="n">Book ' + b.n + '</div>' +
+  r.innerHTML = '<img src="' + coverFor(b) + '" alt=""><div><div class="n">Book ' + b.n + '</div>' +
     '<div class="t">' + b.title + '</div></div>' +
     (b.ready ? '<span class="badge" style="margin-left:auto">Ready</span>'
              : '<span class="badge soon" style="margin-left:auto">Not built yet</span>');
@@ -224,13 +267,17 @@ sInput.addEventListener("input", ()=>{
   const q = sInput.value.trim().toLowerCase();
   sResults.innerHTML = "";
   if(!q){ sHint.style.display="block"; return; }
-  const hay = "the never king nikki st crowe vicious lost boys peter pan winnie darling";
-  if(hay.includes(q) || q.split(/\s+/).some(w=>w.length>2 && hay.includes(w))){
-    sResults.appendChild(bookCard());
+  const words = q.split(/\s+/).filter(w=>w.length>2);
+  const hits = CATALOG.filter(b=>{
+    const hay = (b.title + " " + b.author + " " + (b.series||"") + " " + b.type + " " + b.tags).toLowerCase();
+    return hay.includes(q) || (words.length>0 && words.some(w=>hay.includes(w)));
+  });
+  if(hits.length){
+    hits.forEach(b=>sResults.appendChild(catalogCard(b)));
     sHint.style.display="none";
   } else {
     sHint.style.display="block";
-    sHint.textContent = "Nothing ready by that name yet.";
+    sHint.textContent = "Nothing in your library matches that yet.";
   }
 });
 
