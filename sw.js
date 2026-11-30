@@ -1,4 +1,4 @@
-const CACHE = "tiffs-audiobooks-v14";
+const CACHE = "tiffs-audiobooks-v15";
 const SHELL = ["./", "./index.html", "./manifest.json", "./cover-data.js", "./icon-data.js", "./icon.svg"];
 self.addEventListener("install", e => {
   self.skipWaiting();
@@ -14,10 +14,10 @@ self.addEventListener("activate", e => {
 self.addEventListener("fetch", e => {
   if (e.request.method !== "GET") return;
   const url = new URL(e.request.url);
+  /* book audio streams from the network — never stored by the service worker */
+  if (url.pathname.includes("/audio/")) return;
   const isPage = e.request.mode === "navigate" || url.pathname.endsWith("/") || url.pathname.endsWith("index.html");
   if (isPage) {
-    /* network-first: the freshest copy of the app wins whenever there is signal;
-       the cached copy is only the offline fallback */
     e.respondWith(
       fetch(e.request).then(res => {
         const copy = res.clone();
