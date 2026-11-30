@@ -457,13 +457,22 @@ async function idbPut(key, blob){
 }
 (async ()=>{
   try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}
+  const note = document.getElementById("save-note");
   try{
     const blob = await idbGet("never-king");
     if(blob){ setSource(blob, true); setLoadedUI(true); }
-    else if(localStorage.getItem("nk-saved-size")){
-      loadStatus.innerHTML = "Your phone cleared the saved book to free up space — load the file once more and it will save again.";
+    else{
+      /* Tiffany's rule: the load panel stays OFF this book. The only way back in
+         is the secret long-press on the cover. */
+      setLoadedUI(true);
+      if(note){
+        note.textContent = localStorage.getItem("nk-saved-size")
+          ? "Your phone cleared the saved book to free up space \u2014 press and hold the cover to load it again."
+          : "No book file loaded yet \u2014 press and hold the cover to load it.";
+        note.style.display = "block";
+      }
     }
-  }catch(e){ /* no stored file yet */ }
+  }catch(e){ setLoadedUI(true); }
 })();
 
 const fileInput = document.getElementById("file-input");
