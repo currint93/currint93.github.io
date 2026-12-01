@@ -345,7 +345,14 @@ try{
     speedIdx = Math.min(saved.s || 0, SPEEDS.length - 1);
     speedBtn.textContent = SPEEDS[speedIdx] + "×";
     loadChapter(saved.i, saved.t || 0, false);
-  } else loadChapter(0, 0, false);
+  } else {
+    /* carry over her place from the old app, which saved one whole-book position */
+    const oldPos = parseFloat(localStorage.getItem("nk-pos") || "0");
+    if(oldPos > 0 && oldPos < TOTAL - 5){
+      let i = 0; while(i < CHAPTERS.length - 1 && STARTS[i+1] <= oldPos) i++;
+      loadChapter(i, oldPos - STARTS[i], false);
+    } else loadChapter(0, 0, false);
+  }
 }catch(e){ loadChapter(0, 0, false); }
 paintPlay();
 </script>
