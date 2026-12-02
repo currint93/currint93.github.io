@@ -281,8 +281,32 @@ function loadChapter(i, offset, autoplay){
     audio.addEventListener("loadedmetadata", onMeta);
   }
   markCurrent(); updTimes();
-  if(autoplay) audio.play().catch(()=>{});
+  if(autoplay) playRobust();
 }
+/* robust rollover: phone browsers sometimes refuse the next chapter's
+   auto-start (signal hiccup / autoplay rules) — retry, and if the 'ended'
+   event is ever missed, the timeupdate watchdog below advances anyway */
+let wantPlay = false, lastAdvance = 0;
+function playRobust(){
+  wantPlay = true;
+  const go = n => { audio.play().catch(()=>{ if(n < 3) setTimeout(()=>go(n+1), 700); }); };
+  go(0);
+}
+audio.addEventListener("play", ()=>{ wantPlay = true; });
+audio.addEventListener("pause", ()=>{
+  if((audio.duration || 0) - (audio.currentTime || 0) > 0.35) wantPlay = false;
+});
+audio.addEventListener("timeupdate", ()=>{
+  if(wantPlay && audio.paused && audio.duration && audio.currentTime >= audio.duration - 0.35
+     && idx < CHAPTERS.length-1 && Date.now() - lastAdvance > 2500){
+    lastAdvance = Date.now(); loadChapter(idx+1, 0, true);
+  }
+});
+audio.addEventListener("error", ()=>{
+  if(!wantPlay || !audio.src) return;
+  const at = audio.currentTime || 0, i = idx;
+  setTimeout(()=>{ if(wantPlay && idx === i) loadChapter(i, at, true); }, 1200);
+});
 function updTimes(){
   const d = audio.duration || CHAPTERS[idx][1];
   $("t-cur").textContent = fmt(audio.currentTime || 0);
@@ -291,12 +315,12 @@ function updTimes(){
 }
 audio.addEventListener("timeupdate", ()=>{
   updTimes();
-  if(idx < CHAPTERS.length-1 && preloadedFor !== idx && audio.duration && audio.currentTime > audio.duration * 0.7){
+  if(idx < CHAPTERS.length-1 && preloadedFor !== idx && audio.duration && audio.currentTime > audio.duration * 0.5){
     preloadedFor = idx;
     const pre = new Audio(); pre.preload = "auto"; pre.src = CHAPTERS[idx+1][2];
   }
 });
-audio.addEventListener("ended", ()=>{ if(idx < CHAPTERS.length-1) loadChapter(idx+1, 0, true); });
+audio.addEventListener("ended", ()=>{ if(idx < CHAPTERS.length-1){ lastAdvance = Date.now(); loadChapter(idx+1, 0, true); } });
 $("seek").addEventListener("input", ()=>{
   const d = audio.duration || CHAPTERS[idx][1];
   audio.currentTime = $("seek").value / 1000 * d; updTimes();
@@ -305,7 +329,7 @@ const playBtn = $("play-btn");
 function paintPlay(){ playBtn.innerHTML = audio.paused ? "&#9654;" : "&#10074;&#10074;"; }
 audio.addEventListener("play", ()=>{ paintPlay(); savePos(); });
 audio.addEventListener("pause", ()=>{ paintPlay(); savePos(); });
-playBtn.onclick = ()=>{ if(audio.paused) audio.play().catch(()=>{}); else audio.pause(); };
+playBtn.onclick = ()=>{ if(audio.paused) playRobust(); else { wantPlay = false; audio.pause(); } };
 $("back30").onclick = ()=>{
   const t = (audio.currentTime || 0) - 30;
   if(t < 0 && idx > 0) loadChapter(idx-1, Math.max(0, CHAPTERS[idx-1][1] + t), !audio.paused);
