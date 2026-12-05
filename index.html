@@ -131,7 +131,7 @@
         </div>
         <div class="crow">
           <button class="cbtn" id="prev-ch">&laquo; Chapter</button>
-          <button class="cbtn small" id="speed-btn">1&times;</button>
+          <button class="cbtn small" id="speed-btn">1.15&times;</button>
           <button class="cbtn" id="next-ch">Chapter &raquo;</button>
         </div>
       </div>
@@ -161,13 +161,13 @@ $("tab-library").onclick = ()=>show("library");
 
 /* ---------- catalog & search ---------- */
 const CATALOG = [
-  { title:"The Never King", author:"Nikki St. Crowe", series:"Vicious Lost Boys", n:1, ready:true,
+  { id:"never-king", title:"The Never King", author:"Nikki St. Crowe", series:"Vicious Lost Boys", n:1, ready:true,
     tags:"the never king nikki st crowe vicious lost boys peter pan winnie darling dark romance romantasy why choose reverse harem mfmmm fairytale retelling peter pan retelling touch her and die enemies to lovers morally gray villain gets the girl kidnapping forced proximity aged up hate kissing spicy lost boys neverland" },
-  { title:"The Dark One", author:"Nikki St. Crowe", series:"Vicious Lost Boys", n:2, ready:false,
+  { id:"dark-one", title:"The Dark One", author:"Nikki St. Crowe", series:"Vicious Lost Boys", n:2, ready:false,
     tags:"the dark one nikki st crowe vicious lost boys dark romance romantasy why choose reverse harem fairytale retelling peter pan spicy" },
-  { title:"Their Vicious Darling", author:"Nikki St. Crowe", series:"Vicious Lost Boys", n:3, ready:false,
+  { id:"their-vicious-darling", title:"Their Vicious Darling", author:"Nikki St. Crowe", series:"Vicious Lost Boys", n:3, ready:false,
     tags:"their vicious darling nikki st crowe vicious lost boys dark romance romantasy why choose reverse harem fairytale retelling peter pan spicy" },
-  { title:"The Fae Princes", author:"Nikki St. Crowe", series:"Vicious Lost Boys", n:4, ready:false,
+  { id:"fae-princes", title:"The Fae Princes", author:"Nikki St. Crowe", series:"Vicious Lost Boys", n:4, ready:false,
     tags:"the fae princes nikki st crowe vicious lost boys dark romance romantasy why choose reverse harem fairytale retelling peter pan fae spicy" }
 ];
 function coverFor(b){ return (window.COVERS && window.COVERS[b.n]) || window.COVER_DATA || ""; }
@@ -179,7 +179,7 @@ function resultCard(b){
   btn.querySelector("img").src = coverFor(b);
   btn.querySelector(".t").textContent = b.title;
   btn.querySelector(".a").textContent = b.author + (b.series ? " · " + b.series + " #" + b.n : "");
-  if(b.ready) btn.onclick = ()=>show("book");
+  if(b.ready) btn.onclick = ()=>openBook(b);
   return btn;
 }
 function renderResults(list){
@@ -216,7 +216,7 @@ CATALOG.forEach(b=>{
   btn.querySelector("img").src = coverFor(b);
   btn.querySelector(".t").textContent = b.title;
   btn.querySelector(".a").textContent = "Book " + b.n + " · " + b.author;
-  if(b.ready) btn.onclick = ()=>show("book");
+  if(b.ready) btn.onclick = ()=>openBook(b);
   seriesBox.appendChild(btn);
 });
 $("series-back").onclick = ()=>show("library");
@@ -248,6 +248,27 @@ const TOTAL = STARTS[STARTS.length-1] + CHAPTERS[CHAPTERS.length-1][1];
 const audio = $("audio");
 let idx = 0, preloadedFor = -1;
 
+/* ---------- per-book playback speed ----------
+   Every book opens at 1.15x by default. If Tiffany changes the speed in
+   the player, that choice is remembered for that book only (localStorage
+   keyed by book) and used on the next open; untouched books stay 1.15x. */
+const DEFAULT_SPEED = 1.15;
+let currentBook = CATALOG[0];
+function speedKey(id){ return "nk2-speed-" + id; }
+function bookSpeedIdx(id){
+  try{
+    const i = SPEEDS.indexOf(parseFloat(localStorage.getItem(speedKey(id)) || ""));
+    if(i >= 0) return i;
+  }catch(e){}
+  return SPEEDS.indexOf(DEFAULT_SPEED);
+}
+function applySpeed(){
+  speedIdx = bookSpeedIdx(currentBook.id);
+  audio.playbackRate = SPEEDS[speedIdx];
+  speedBtn.textContent = SPEEDS[speedIdx] + "×";
+}
+function openBook(b){ currentBook = b; applySpeed(); show("book"); }
+
 function fmt(s){ s = Math.max(0, Math.floor(s)); const h = Math.floor(s/3600), m = Math.floor(s%3600/60), x = s%60;
   return (h ? h + ":" + String(m).padStart(2,"0") : m) + ":" + String(x).padStart(2,"0"); }
 function bookPos(){ return STARTS[idx] + (audio.currentTime || 0); }
@@ -274,7 +295,7 @@ function markCurrent(){
 function loadChapter(i, offset, autoplay){
   idx = i; preloadedFor = -1;
   audio.src = CHAPTERS[i][2];
-  audio.playbackRate = SPEEDS[speedIdx];
+  applySpeed();
   const startAt = offset || 0;
   if(startAt > 0){
     const onMeta = ()=>{ audio.currentTime = startAt; audio.removeEventListener("loadedmetadata", onMeta); };
@@ -349,10 +370,11 @@ speedBtn.onclick = ()=>{
   speedIdx = (speedIdx + 1) % SPEEDS.length;
   audio.playbackRate = SPEEDS[speedIdx];
   speedBtn.textContent = SPEEDS[speedIdx] + "×";
+  try{ localStorage.setItem(speedKey(currentBook.id), String(SPEEDS[speedIdx])); }catch(e){}
   savePos();
 };
 function savePos(){
-  try{ localStorage.setItem("nk2-pos", JSON.stringify({ i: idx, t: audio.currentTime || 0, s: speedIdx })); }catch(e){}
+  try{ localStorage.setItem("nk2-pos", JSON.stringify({ i: idx, t: audio.currentTime || 0 })); }catch(e){}
 }
 setInterval(savePos, 5000);
 window.addEventListener("pagehide", savePos);
@@ -366,8 +388,6 @@ if("mediaSession" in navigator){
 try{
   const saved = JSON.parse(localStorage.getItem("nk2-pos") || "null");
   if(saved && typeof saved.i === "number" && saved.i < CHAPTERS.length){
-    speedIdx = Math.min(saved.s || 0, SPEEDS.length - 1);
-    speedBtn.textContent = SPEEDS[speedIdx] + "×";
     loadChapter(saved.i, saved.t || 0, false);
   } else {
     /* carry over her place from the old app, which saved one whole-book position */
