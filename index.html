@@ -131,7 +131,7 @@
         </div>
         <div class="crow">
           <button class="cbtn" id="prev-ch">&laquo; Chapter</button>
-          <button class="cbtn small" id="speed-btn">1.15&times;</button>
+          <button class="cbtn small" id="speed-btn">1.25&times;</button>
           <button class="cbtn" id="next-ch">Chapter &raquo;</button>
         </div>
       </div>
@@ -249,10 +249,10 @@ const audio = $("audio");
 let idx = 0, preloadedFor = -1;
 
 /* ---------- per-book playback speed ----------
-   Every book opens at 1.15x by default. If Tiffany changes the speed in
+   Every book opens at 1.25x by default. If Tiffany changes the speed in
    the player, that choice is remembered for that book only (localStorage
-   keyed by book) and used on the next open; untouched books stay 1.15x. */
-const DEFAULT_SPEED = 1.15;
+   keyed by book) and used on the next open; untouched books stay 1.25x. */
+const DEFAULT_SPEED = 1.25;
 let currentBook = CATALOG[0];
 function speedKey(id){ return "nk2-speed-" + id; }
 function bookSpeedIdx(id){
