@@ -391,6 +391,26 @@ audio.addEventListener("timeupdate", ()=>{
   }
 });
 audio.addEventListener("ended", ()=>{ if(idx < CHAPTERS.length-1){ lastAdvance = Date.now(); loadChapter(idx+1, 0, true); } });
+/* background rollover watchdog: if a chapter ends while the app is in the
+   background or the screen is off, 'ended' can be missed and no timeupdate
+   fires after the final pause, leaving the player stuck at the chapter end.
+   This interval catches a player left paused at the end of a chapter and
+   starts the next one; it also re-nudges play when the system paused
+   mid-chapter while she still wants it playing (her own pause button sets
+   wantPlay=false, so this never fights her). */
+let lastNudge = 0;
+function rolloverWatch(){
+  if(!wantPlay || !audio.duration) return;
+  const d = audio.duration, t = audio.currentTime || 0;
+  if(t >= d - 0.5 && idx < CHAPTERS.length-1){
+    if(audio.paused || audio.ended){ lastAdvance = Date.now(); loadChapter(idx+1, 0, true); }
+  } else if(audio.paused && !audio.ended && t < d - 0.5 && audio.readyState >= 2
+     && Date.now() - lastNudge > 4000){
+    lastNudge = Date.now(); playRobust();
+  }
+}
+setInterval(rolloverWatch, 2000);
+document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) rolloverWatch(); });
 $("seek").addEventListener("input", ()=>{
   const d = audio.duration || CHAPTERS[idx][1];
   audio.currentTime = $("seek").value / 1000 * d; updTimes();
