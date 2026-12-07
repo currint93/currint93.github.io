@@ -1,4 +1,4 @@
-const CACHE = "tiffs-audiobooks-v22";
+const CACHE = "tiffs-audiobooks-v23";
 const SHELL = ["./", "./index.html", "./manifest.json", "./cover-data.js", "./icon-data.js", "./icon.svg"];
 self.addEventListener("install", e => {
   self.skipWaiting();
