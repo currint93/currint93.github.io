@@ -99,7 +99,7 @@
     </div>
     <div id="lib-standalone">
       <div class="section-title">Standalone</div>
-      <p class="hint" style="text-align:left">No standalone books yet &mdash; they'll live here when they're built.</p>
+      <div id="standalone-books"></div>
     </div>
   </section>
 
@@ -144,7 +144,7 @@
   <button id="tab-search" class="on">Search</button>
   <button id="tab-library">My Audiobooks</button>
 </nav>
-<audio id="audio" preload="metadata"></audio>
+<audio id="audio" preload="auto"></audio>
 <script src="cover-data.js"></script>
 <script src="icon-data.js"></script>
 <script>
@@ -168,15 +168,20 @@ const CATALOG = [
   { id:"their-vicious-darling", title:"Their Vicious Darling", author:"Nikki St. Crowe", series:"Vicious Lost Boys", n:3, ready:true,
     tags:"their vicious darling nikki st crowe vicious lost boys dark romance romantasy why choose reverse harem fairytale retelling peter pan spicy" },
   { id:"fae-princes", title:"The Fae Princes", author:"Nikki St. Crowe", series:"Vicious Lost Boys", n:4, ready:false,
-    tags:"the fae princes nikki st crowe vicious lost boys dark romance romantasy why choose reverse harem fairytale retelling peter pan fae spicy" }
+    tags:"the fae princes nikki st crowe vicious lost boys dark romance romantasy why choose reverse harem fairytale retelling peter pan fae spicy" },
+  { id:"den-of-vipers", title:"Den of Vipers", author:"K.A. Knight", series:"", n:0, ready:false, standalone:true,
+    tags:"den of vipers k a knight roxy ryder kenzo garrett diesel dark romance why choose reverse harem mfmmm spicy possessive mafia gang vipers little bird standalone" }
 ];
-function coverFor(b){ return (window.COVERS && window.COVERS[b.n]) || window.COVER_DATA || ""; }
+function coverFor(b){ if(b.standalone) return (window.COVERS && window.COVERS[b.id]) || ""; return (window.COVERS && window.COVERS[b.n]) || window.COVER_DATA || ""; }
 function resultCard(b){
   const btn = document.createElement("button");
   btn.className = "card";
   btn.innerHTML = '<img alt=""><div class="meta"><div class="t"></div><div class="a"></div>' +
     (b.ready ? '<span class="badge">Ready</span>' : '<span class="badge soon">Not built yet</span>') + '</div>';
   btn.querySelector("img").src = coverFor(b);
+  /* a book with no cover art yet (e.g. Den of Vipers, not built yet) gets
+     a text-only card, never a broken-image icon */
+  if(!coverFor(b)) btn.querySelector("img").style.display = "none";
   btn.querySelector(".t").textContent = b.title;
   btn.querySelector(".a").textContent = b.author + (b.series ? " · " + b.series + " #" + b.n : "");
   if(b.ready) btn.onclick = ()=>openBook(b);
@@ -208,7 +213,7 @@ document.querySelectorAll(".chip").forEach(ch=>{
 
 /* ---------- series page ---------- */
 const seriesBox = $("series-books");
-CATALOG.forEach(b=>{
+CATALOG.filter(b=>!b.standalone).forEach(b=>{
   const btn = document.createElement("button");
   btn.className = "card";
   btn.innerHTML = '<img alt=""><div class="meta"><div class="t"></div><div class="a"></div>' +
@@ -218,6 +223,21 @@ CATALOG.forEach(b=>{
   btn.querySelector(".a").textContent = "Book " + b.n + " · " + b.author;
   if(b.ready) btn.onclick = ()=>openBook(b);
   seriesBox.appendChild(btn);
+});
+
+/* ---------- standalone shelf ---------- */
+const standaloneBox = $("standalone-books");
+CATALOG.filter(b=>b.standalone).forEach(b=>{
+  const btn = document.createElement("button");
+  btn.className = "card";
+  btn.innerHTML = '<img alt=""><div class="meta"><div class="t"></div><div class="a"></div>' +
+    (b.ready ? '<span class="badge">Ready</span>' : '<span class="badge soon">Not built yet</span>') + '</div>';
+  btn.querySelector("img").src = coverFor(b);
+  if(!coverFor(b)) btn.querySelector("img").style.display = "none";
+  btn.querySelector(".t").textContent = b.title;
+  btn.querySelector(".a").textContent = b.author + " · Standalone";
+  if(b.ready) btn.onclick = ()=>openBook(b);
+  standaloneBox.appendChild(btn);
 });
 $("series-back").onclick = ()=>show("library");
 $("book-back").onclick = ()=>show("series");
@@ -326,7 +346,7 @@ function paintBookHead(){
   $("book-title").textContent = currentBook.title;
   $("book-author").textContent = currentBook.author;
   const h = Math.floor(TOTAL/3600), m = Math.floor((TOTAL%3600)/60);
-  $("book-sub").textContent = (currentBook.series ? currentBook.series + " · " : "") + "Book " + currentBook.n + " · " + h + " hrs " + m + " mins";
+  $("book-sub").textContent = (currentBook.series ? currentBook.series + " · Book " + currentBook.n : "Standalone") + " · " + h + " hrs " + m + " mins";
 }
 function openBook(b){
   currentBook = b;
@@ -359,7 +379,7 @@ function markCurrent(){
   $("t-dur").textContent = fmt(CHAPTERS[idx][1]);
   if("mediaSession" in navigator){
     navigator.mediaSession.metadata = new MediaMetadata({
-      title: CHAPTERS[idx][0] + " · " + currentBook.title, artist: "Nikki St. Crowe",
+      title: CHAPTERS[idx][0] + " · " + currentBook.title, artist: currentBook.author,
       album: "Tiff's Audiobooks", artwork: [{ src: "icon.svg", sizes: "512x512" }] });
   }
 }
@@ -373,7 +393,9 @@ function loadChapter(i, offset, autoplay){
     audio.addEventListener("loadedmetadata", onMeta);
   }
   markCurrent(); updTimes();
-  if(autoplay) playRobust();
+  /* keep the media session marked playing across a chapter change, so the
+     OS never sees a gap at the boundary and drops the audio task */
+  if(autoplay){ setSessionState("playing"); playRobust(); }
 }
 /* robust rollover: phone browsers sometimes refuse the next chapter's
    auto-start (signal hiccup / autoplay rules) — retry, and if the 'ended'
@@ -384,10 +406,20 @@ function playRobust(){
   const go = n => { audio.play().catch(()=>{ if(n < 3) setTimeout(()=>go(n+1), 700); }); };
   go(0);
 }
-audio.addEventListener("play", ()=>{ wantPlay = true; });
-audio.addEventListener("pause", ()=>{
-  if((audio.duration || 0) - (audio.currentTime || 0) > 0.35) wantPlay = false;
-});
+/* Media Session: tell Android this is an active audio session, so the
+   lock-screen controls show and the OS keeps the audio task alive with
+   the screen off. playbackState was never set (it stayed "none"), so the
+   system could treat playback as not really happening. */
+function setSessionState(s){
+  try{ if("mediaSession" in navigator) navigator.mediaSession.playbackState = s; }catch(e){}
+}
+audio.addEventListener("play", ()=>{ wantPlay = true; setSessionState("playing"); });
+/* NOTE: this 'pause' listener deliberately does NOT clear wantPlay.
+   A pause mid-chapter can come from the system (audio-focus loss, a
+   buffer underrun, the OS) as well as from her — only her own controls
+   (the pause button, the lock-screen pause) clear wantPlay, so a system
+   pause gets re-nudged by the watchdog instead of stranding playback. */
+audio.addEventListener("pause", ()=>{ setSessionState("paused"); });
 audio.addEventListener("timeupdate", ()=>{
   if(wantPlay && audio.paused && audio.duration && audio.currentTime >= audio.duration - 0.35
      && idx < CHAPTERS.length-1 && Date.now() - lastAdvance > 2500){
@@ -426,7 +458,7 @@ function rolloverWatch(){
   const d = audio.duration, t = audio.currentTime || 0;
   if(t >= d - 0.5 && idx < CHAPTERS.length-1){
     if(audio.paused || audio.ended){ lastAdvance = Date.now(); loadChapter(idx+1, 0, true); }
-  } else if(audio.paused && !audio.ended && t < d - 0.5 && audio.readyState >= 2
+  } else if(audio.paused && !audio.ended && t < d - 0.5 && audio.readyState >= 1
      && Date.now() - lastNudge > 4000){
     lastNudge = Date.now(); playRobust();
   }
@@ -475,6 +507,11 @@ if("mediaSession" in navigator){
   navigator.mediaSession.setActionHandler("nexttrack", ()=>{ if(idx < CHAPTERS.length-1) loadChapter(idx+1, 0, true); });
   navigator.mediaSession.setActionHandler("seekbackward", ()=>$("back30").click());
   navigator.mediaSession.setActionHandler("seekforward", ()=>$("fwd30").click());
+  /* lock-screen / headset pause and play are HER choices, so they are the
+     only other places that clear or set wantPlay — a system pause never
+     does, so the watchdog re-nudges it instead of leaving her stranded. */
+  navigator.mediaSession.setActionHandler("play", ()=>{ playRobust(); });
+  navigator.mediaSession.setActionHandler("pause", ()=>{ wantPlay = false; audio.pause(); });
 }
 /* restore her place in the current book (paused, no autoplay) */
 function restorePos(){
