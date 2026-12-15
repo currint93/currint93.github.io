@@ -58,6 +58,14 @@
   .chapters button.cur{ color:var(--red); }
   .chapters .d{ color:var(--muted); font-size:14px; }
   .chapters button.cur .d{ color:var(--red); }
+  .profilerow{ display:flex; align-items:center; gap:10px; margin:16px 2px 0; color:var(--muted); font-size:15px; }
+  #profile-overlay{ position:fixed; inset:0; background:rgba(0,0,0,.65); display:flex; align-items:center; justify-content:center; z-index:20; padding:20px; }
+  #profile-card{ background:var(--card); border:1px solid var(--line); border-radius:18px; padding:20px; width:100%; max-width:380px; }
+  #profile-list button{ display:flex; justify-content:space-between; width:100%; background:var(--card2); border:1px solid var(--line); color:var(--text); font-family:inherit; font-size:17px; padding:13px 16px; border-radius:12px; margin-bottom:10px; cursor:pointer; }
+  #profile-list button.cur{ border-color:var(--red); color:var(--red); }
+  .profile-add{ display:flex; gap:8px; margin-top:6px; }
+  .profile-add input{ flex:1; min-width:0; background:var(--card2); border:1px solid var(--line); border-radius:999px; padding:11px 16px; color:var(--text); font-size:16px; font-family:inherit; outline:none; }
+  .profile-add button{ background:var(--red); color:#fff; border:none; border-radius:999px; padding:11px 20px; font-family:inherit; font-size:16px; cursor:pointer; }
   nav{ position:fixed; left:0; right:0; bottom:0; background:rgba(13,13,18,.97); border-top:1px solid var(--line); display:flex; z-index:10; }
   nav button{ flex:1; background:none; border:none; color:var(--muted); font-family:inherit; font-size:16px; padding:16px 0 calc(14px + env(safe-area-inset-bottom)); cursor:pointer; }
   nav button.on{ color:var(--red); font-weight:bold; }
@@ -81,6 +89,7 @@
 
   <!-- LIBRARY -->
   <section class="view" id="view-library">
+    <div class="profilerow"><button class="chip on profile-btn"></button></div>
     <div class="chips">
       <button class="chip on" data-f="all">All</button>
       <button class="chip" data-f="series">Series</button>
@@ -119,6 +128,7 @@
       <h2 id="book-title">The Never King</h2>
       <div class="a" id="book-author">Nikki St. Crowe</div>
       <div class="s" id="book-sub">Vicious Lost Boys &middot; Book 1 &middot; 4 hrs 47 mins</div>
+      <div style="margin-top:12px"><button class="chip on profile-btn"></button></div>
     </div>
     <div class="player">
       <div class="now" id="now-label">Chapter 1 &middot; The Never King</div>
@@ -141,6 +151,17 @@
     <div class="chapters" id="chapter-list"></div>
   </section>
 </main>
+<div id="profile-overlay" style="display:none">
+  <div id="profile-card">
+    <div class="section-title" style="margin-top:0">Who's listening?</div>
+    <div id="profile-list"></div>
+    <div class="profile-add">
+      <input id="profile-name" type="text" placeholder="Add a person&hellip;" autocomplete="off" maxlength="20">
+      <button id="profile-add-btn">Add</button>
+    </div>
+    <p class="hint" style="text-align:left">Each person keeps their own place in every book, on this phone.</p>
+  </div>
+</div>
 <nav>
   <button id="tab-search" class="on">Search</button>
   <button id="tab-library">My Audiobooks</button>
@@ -152,7 +173,7 @@
 /* Bump on EVERY deploy (date.counter, always increasing): the app checks
    for a newer version when opened/woken and reloads itself while paused,
    so Tiffany never keeps listening on stale code after a fix ships. */
-const APP_VERSION = "2026-12-15.3";
+const APP_VERSION = "2026-12-15.4";
 const $ = id => document.getElementById(id);
 /* diagnostic line: which build is actually running, and in what container
    (home-screen app vs browser tab vs in-app browser). Screen-off chapter
@@ -340,16 +361,84 @@ function setBookChapters(id){
 const audio = $("audio");
 let idx = 0;
 
+/* ---------- listener profiles (small sign-in) ----------
+   Each person who signs in keeps their own saved place and speed in
+   every book, on this phone. Tiffany is the default profile so her
+   existing places carry over untouched (legacy keys are read as hers). */
+let profiles = ["Tiffany"];
+let currentProfile = "Tiffany";
+try{
+  const savedProfiles = JSON.parse(localStorage.getItem("nk2-profiles") || "null");
+  if(Array.isArray(savedProfiles) && savedProfiles.length) profiles = savedProfiles;
+  const savedCurrent = localStorage.getItem("nk2-profile");
+  if(savedCurrent && profiles.indexOf(savedCurrent) >= 0) currentProfile = savedCurrent;
+}catch(e){}
+function persistProfiles(){
+  try{
+    localStorage.setItem("nk2-profiles", JSON.stringify(profiles));
+    localStorage.setItem("nk2-profile", currentProfile);
+  }catch(e){}
+}
+function paintProfile(){
+  document.querySelectorAll(".profile-btn").forEach(b=>{
+    b.textContent = "Listening as " + currentProfile + " ▾";
+  });
+}
+function renderProfileList(){
+  const box = $("profile-list");
+  box.innerHTML = "";
+  profiles.forEach(name=>{
+    const b = document.createElement("button");
+    if(name === currentProfile) b.className = "cur";
+    b.textContent = name + (name === currentProfile ? "  ✓" : "");
+    b.onclick = ()=>{ switchProfile(name); };
+    box.appendChild(b);
+  });
+}
+function openProfiles(){ renderProfileList(); $("profile-overlay").style.display = "flex"; }
+function closeProfiles(){ $("profile-overlay").style.display = "none"; }
+document.querySelectorAll(".profile-btn").forEach(b=>{ b.onclick = openProfiles; });
+$("profile-overlay").onclick = e=>{ if(e.target === $("profile-overlay")) closeProfiles(); };
+function switchProfile(name){
+  if(name === currentProfile){ closeProfiles(); return; }
+  savePos(); /* keep the outgoing person's place before switching */
+  wantPlay = false; pendingAutoplay = false;
+  audio.pause();
+  currentProfile = name;
+  persistProfiles();
+  paintProfile();
+  applySpeed();
+  restorePos(); /* incoming person's place in this book, paused */
+  paintPlay();
+  closeProfiles();
+}
+function addProfile(){
+  const input = $("profile-name");
+  const name = (input.value || "").trim().slice(0, 20);
+  if(!name) return;
+  input.value = "";
+  const existing = profiles.find(p=>p.toLowerCase() === name.toLowerCase());
+  if(existing){ switchProfile(existing); return; }
+  profiles.push(name);
+  persistProfiles();
+  switchProfile(name);
+}
+$("profile-add-btn").onclick = addProfile;
+$("profile-name").addEventListener("keydown", e=>{ if(e.key === "Enter") addProfile(); });
+paintProfile();
+
 /* ---------- per-book playback speed ----------
    Every book opens at 1.25x by default. If Tiffany changes the speed in
    the player, that choice is remembered for that book only (localStorage
    keyed by book) and used on the next open; untouched books stay 1.25x. */
 const DEFAULT_SPEED = 1.25;
 let currentBook = CATALOG[0];
-function speedKey(id){ return "nk2-speed-" + id; }
+function speedKey(id){ return "nk2-speed-" + currentProfile + "-" + id; }
 function bookSpeedIdx(id){
   try{
-    const i = SPEEDS.indexOf(parseFloat(localStorage.getItem(speedKey(id)) || ""));
+    let v = localStorage.getItem(speedKey(id));
+    if(v === null && currentProfile === "Tiffany") v = localStorage.getItem("nk2-speed-" + id);
+    const i = SPEEDS.indexOf(parseFloat(v || ""));
     if(i >= 0) return i;
   }catch(e){}
   return SPEEDS.indexOf(DEFAULT_SPEED);
@@ -603,7 +692,7 @@ speedBtn.onclick = ()=>{
   try{ localStorage.setItem(speedKey(currentBook.id), String(SPEEDS[speedIdx])); }catch(e){}
   savePos();
 };
-function posKey(id){ return "nk2-pos-" + id; }
+function posKey(id){ return "nk2-pos-" + currentProfile + "-" + id; }
 function savePos(){
   try{ localStorage.setItem(posKey(currentBook.id), JSON.stringify({ i: idx, t: audio.currentTime || 0 })); }catch(e){}
 }
@@ -624,13 +713,17 @@ if("mediaSession" in navigator){
 function restorePos(){
   try{
     let saved = JSON.parse(localStorage.getItem(posKey(currentBook.id)) || "null");
-    if(!saved && currentBook.id === "never-king"){
+    if(!saved && currentProfile === "Tiffany"){
+      /* her place from before profiles existed */
+      saved = JSON.parse(localStorage.getItem("nk2-pos-" + currentBook.id) || "null");
+    }
+    if(!saved && currentProfile === "Tiffany" && currentBook.id === "never-king"){
       /* her place from before positions were stored per book */
       saved = JSON.parse(localStorage.getItem("nk2-pos") || "null");
     }
     if(saved && typeof saved.i === "number" && saved.i < CHAPTERS.length){
       loadChapter(saved.i, saved.t || 0, false);
-    } else if(currentBook.id === "never-king"){
+    } else if(currentProfile === "Tiffany" && currentBook.id === "never-king"){
       /* carry over her place from the old app, which saved one whole-book position */
       const oldPos = parseFloat(localStorage.getItem("nk-pos") || "0");
       if(oldPos > 0 && oldPos < TOTAL - 5){
