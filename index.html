@@ -148,6 +148,10 @@
 <script src="cover-data.js"></script>
 <script src="icon-data.js"></script>
 <script>
+/* Bump on EVERY deploy (date.counter, always increasing): the app checks
+   for a newer version when opened/woken and reloads itself while paused,
+   so Tiffany never keeps listening on stale code after a fix ships. */
+const APP_VERSION = "2026-12-15.2";
 const $ = id => document.getElementById(id);
 function show(name){
   document.querySelectorAll(".view").forEach(v=>v.classList.remove("on"));
@@ -491,8 +495,17 @@ audio.addEventListener("canplay", ()=>{
    pause gets re-nudged by the watchdog instead of stranding playback. */
 audio.addEventListener("pause", ()=>{ setSessionState("paused"); });
 audio.addEventListener("timeupdate", ()=>{
-  if(wantPlay && audio.paused && audio.duration && audio.currentTime >= audio.duration - 0.35
-     && idx < CHAPTERS.length-1 && Date.now() - lastAdvance > 2500){
+  if(!wantPlay || !audio.duration || idx >= CHAPTERS.length-1) return;
+  if(Date.now() - lastAdvance <= 2500) return;
+  const rem = audio.duration - audio.currentTime;
+  /* Advance while the chapter is STILL PLAYING — its last ~0.75s is
+     silence padding, so nothing audible is clipped. The transition then
+     happens while the page is audible/alive screen-off, instead of
+     after 'ended' when the page is silent+hidden and the next chapter's
+     start can stall until she wakes the phone (Ch. 16->17 and 23->24,
+     Dec 15). The paused branch covers a system pause in the final
+     moments; 'ended' below remains the backstop. */
+  if((!audio.paused && rem <= 0.75 && rem > 0) || (audio.paused && rem <= 0.75)){
     lastAdvance = Date.now(); loadChapter(idx+1, 0, true);
   }
 });
@@ -528,7 +541,22 @@ function rolloverWatch(){
   }
 }
 setInterval(rolloverWatch, 2000);
-document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) rolloverWatch(); });
+document.addEventListener("visibilitychange", ()=>{
+  if(!document.hidden){ rolloverWatch(); checkForUpdate(); }
+});
+/* self-update: if a newer version is live and nothing is playing, reload
+   into it (position is saved first). An already-open app otherwise keeps
+   running old code indefinitely — which is how a shipped fix can appear
+   to "not work" while she listens on the previous build. */
+function checkForUpdate(){
+  fetch("index.html", { cache: "no-store" })
+    .then(r => r.text())
+    .then(t => {
+      const m = t.match(/APP_VERSION\s*=\s*"([^"]+)"/);
+      if(m && m[1] > APP_VERSION && audio.paused){ savePos(); location.reload(); }
+    })
+    .catch(()=>{});
+}
 $("seek").addEventListener("input", ()=>{
   const d = audio.duration || CHAPTERS[idx][1];
   audio.currentTime = $("seek").value / 1000 * d; updTimes();
@@ -601,6 +629,7 @@ function restorePos(){
 setBookChapters(currentBook.id);
 restorePos();
 paintPlay();
+checkForUpdate();
 </script>
 <script>
 if("serviceWorker" in navigator){ navigator.serviceWorker.register("sw.js").catch(()=>{}); }
