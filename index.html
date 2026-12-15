@@ -196,7 +196,7 @@
 /* Bump on EVERY deploy (date.counter, always increasing): the app checks
    for a newer version when opened/woken and reloads itself while paused,
    so Tiffany never keeps listening on stale code after a fix ships. */
-const APP_VERSION = "2026-12-15.8";
+const APP_VERSION = "2026-12-15.9";
 const $ = id => document.getElementById(id);
 let appReady = false; /* set once the player state exists (end of script) */
 /* diagnostic line: which build is actually running, and in what container
@@ -484,6 +484,10 @@ function paintSyncUI(){
 function syncMsg(text){ const el = $("sync-msg"); if(el) el.textContent = text || ""; }
 function adoptSyncProfile(){
   if(!syncUser) return;
+  /* a token refresh / sign-in event must never switch listener or reload
+     a saved place under playback she wants running — it would pause her.
+     Adoption happens on the next open / paused moment instead. */
+  if(typeof wantPlay !== "undefined" && wantPlay) return;
   const name = syncName(syncUser);
   const existing = profiles.find(p=>p.toLowerCase() === name.toLowerCase());
   if(existing){
@@ -548,8 +552,11 @@ function syncPull(){
         try{ localStorage.setItem("nk2-lastplayed-" + currentProfile, JSON.stringify(newest)); }catch(e){}
       }
     }
-    if(currentChanged && audio.paused){ applySpeed(); restorePos(); paintPlay(); }
-    if(audio.paused) paintLastPlayed();
+    /* never reload a place under playback she wants running: audio.paused
+       is also true in the gap at a chapter boundary / a system pause, and
+       restoring then would strand her paused (Ch. 35, Dec 15) */
+    if(currentChanged && audio.paused && !wantPlay){ applySpeed(); restorePos(); paintPlay(); }
+    if(audio.paused && !wantPlay) paintLastPlayed();
   }, ()=>{});
 }
 function startSyncClient(){
@@ -716,6 +723,10 @@ function paintBookHead(){
   $("book-sub").textContent = (currentBook.series ? currentBook.series + " · Book " + currentBook.n : "Standalone") + " · " + h + " hrs " + m + " mins";
 }
 function openBook(b){
+  /* tapping the book that is already loaded and playing (e.g. the
+     Continue-listening head on Search) must not reload it paused at the
+     saved spot — that reads as "it paused itself" (Ch. 35, Dec 15) */
+  if(currentBook.id === b.id && wantPlay){ show("book"); return; }
   currentBook = b;
   setBookChapters(b.id);
   paintBookHead();
@@ -846,21 +857,39 @@ audio.addEventListener("play", ()=>{
 /* pendingAutoplay clears only once audio is actually flowing ('playing'),
    not on 'play': if the boundary play() stalls before sound comes out,
    the canplay resume below must still be armed */
-audio.addEventListener("playing", ()=>{ pendingAutoplay = false; });
+audio.addEventListener("playing", ()=>{ pendingAutoplay = false; systemPaused = false; });
 /* event-driven boundary resume: media events fire in a hidden page even
    when its timers don't, so if the boundary play() raced the load, the
    moment enough audio is ready this starts it — no screen wake needed.
    Guarded by pendingAutoplay + wantPlay so it never overrides her pause
    or starts a book she only opened to look at. */
+let systemPaused = false; /* the OS paused us while she wanted playback */
+let lastAutoResume = 0;
 audio.addEventListener("canplay", ()=>{
-  if(pendingAutoplay && wantPlay && audio.paused && !audio.ended) playRobust();
+  if((pendingAutoplay || systemPaused) && wantPlay && audio.paused && !audio.ended) playRobust();
 });
 /* NOTE: this 'pause' listener deliberately does NOT clear wantPlay.
    A pause mid-chapter can come from the system (audio-focus loss, a
    buffer underrun, the OS) as well as from her — only her own controls
-   (the pause button, the lock-screen pause) clear wantPlay, so a system
-   pause gets re-nudged by the watchdog instead of stranding playback. */
-audio.addEventListener("pause", ()=>{ setSessionState("paused"); });
+   (the pause button, the lock-screen pause) clear wantPlay BEFORE they
+   pause, so a pause event that arrives with wantPlay still true is not
+   hers. Resume it right here, event-driven: the watchdog interval does
+   not run in a silent hidden page with the screen off, so waiting for
+   it stranded her paused mid-chapter (Ch. 35, Dec 15). Throttled so a
+   system that keeps pausing (an ongoing call) is not fought in a loop;
+   the watchdog and canplay keep retrying at their slower cadence. The
+   end-of-chapter pause is left to the advance logic. */
+audio.addEventListener("pause", ()=>{
+  setSessionState("paused");
+  if(!wantPlay || audio.ended || !audio.src) return;
+  const d = audio.duration || 0, t = audio.currentTime || 0;
+  if(d && t >= d - 0.75) return; /* chapter-end gap: advance handles it */
+  systemPaused = true;
+  const now = Date.now();
+  if(now - lastAutoResume < 3000) return;
+  lastAutoResume = now;
+  playRobust();
+});
 audio.addEventListener("timeupdate", ()=>{
   if(!wantPlay || !audio.duration || idx >= CHAPTERS.length-1) return;
   if(Date.now() - lastAdvance <= 2500) return;
@@ -897,14 +926,24 @@ audio.addEventListener("ended", ()=>{ if(idx < CHAPTERS.length-1){ lastAdvance =
    mid-chapter while she still wants it playing (her own pause button sets
    wantPlay=false, so this never fights her). */
 let lastNudge = 0;
+let lastProgressT = -1, lastProgressAt = 0, lastStallReload = 0;
 function rolloverWatch(){
   if(!wantPlay || !audio.duration) return;
   const d = audio.duration, t = audio.currentTime || 0;
+  if(t !== lastProgressT){ lastProgressT = t; lastProgressAt = Date.now(); }
   if(t >= d - 0.5 && idx < CHAPTERS.length-1){
     if(audio.paused || audio.ended){ lastAdvance = Date.now(); loadChapter(idx+1, 0, true); }
-  } else if(audio.paused && !audio.ended && t < d - 0.5 && audio.readyState >= 1
+  } else if(audio.paused && !audio.ended && t < d - 0.5
      && Date.now() - lastNudge > 4000){
+    /* no readyState gate: a stall can leave readyState at 0 with the
+       player paused, and gating on it stranded playback for good */
     lastNudge = Date.now(); playRobust();
+  } else if(!audio.paused && !audio.ended && audio.readyState <= 2
+     && Date.now() - lastProgressAt > 8000 && Date.now() - lastStallReload > 20000){
+    /* playing on paper but the clock has not moved in 8s: a network
+       stall with the screen off. Reload this chapter at this spot. */
+    lastStallReload = Date.now(); lastProgressAt = Date.now();
+    loadChapter(idx, t, true);
   }
 }
 setInterval(rolloverWatch, 2000);
@@ -915,12 +954,24 @@ document.addEventListener("visibilitychange", ()=>{
    into it (position is saved first). An already-open app otherwise keeps
    running old code indefinitely — which is how a shipped fix can appear
    to "not work" while she listens on the previous build. */
+function versionNewer(a, b){
+  const pa = String(a).split(/[^0-9]+/).filter(Boolean).map(Number);
+  const pb = String(b).split(/[^0-9]+/).filter(Boolean).map(Number);
+  for(let i = 0; i < Math.max(pa.length, pb.length); i++){
+    if((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0);
+  }
+  return false;
+}
 function checkForUpdate(){
   fetch("index.html", { cache: "no-store" })
     .then(r => r.text())
     .then(t => {
       const m = t.match(/APP_VERSION\s*=\s*"([^"]+)"/);
-      if(m && m[1] > APP_VERSION && audio.paused){ savePos(); location.reload(); }
+      /* !wantPlay as well as paused: audio.paused is briefly true at a
+         chapter boundary and during a system pause, and reloading then
+         reopens the app paused — "it paused itself" (Ch. 35, Dec 15).
+         A newer build can wait until she actually pauses. */
+      if(m && versionNewer(m[1], APP_VERSION) && audio.paused && !wantPlay){ savePos(); location.reload(); }
     })
     .catch(()=>{});
 }
