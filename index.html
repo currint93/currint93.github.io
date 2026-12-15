@@ -101,6 +101,7 @@
       <div class="section-title">Standalone</div>
       <div id="standalone-books"></div>
     </div>
+    <p class="builtin diag-line"></p>
   </section>
 
   <!-- SERIES -->
@@ -135,7 +136,7 @@
           <button class="cbtn" id="next-ch">Chapter &raquo;</button>
         </div>
       </div>
-      <p class="builtin">Built into the app &mdash; just press play.</p>
+      <p class="builtin diag-line">Built into the app &mdash; just press play.</p>
     </div>
     <div class="chapters" id="chapter-list"></div>
   </section>
@@ -151,8 +152,22 @@
 /* Bump on EVERY deploy (date.counter, always increasing): the app checks
    for a newer version when opened/woken and reloads itself while paused,
    so Tiffany never keeps listening on stale code after a fix ships. */
-const APP_VERSION = "2026-12-15.2";
+const APP_VERSION = "2026-12-15.3";
 const $ = id => document.getElementById(id);
+/* diagnostic line: which build is actually running, and in what container
+   (home-screen app vs browser tab vs in-app browser). Screen-off chapter
+   advance behaves differently in each, and this settles which one she's
+   in — and whether a shipped fix has actually loaded. */
+function containerKind(){
+  try{
+    if(window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) return "home-screen app";
+    if(/; wv\)/.test(navigator.userAgent || "")) return "in-app browser";
+    return "browser tab";
+  }catch(e){ return "unknown"; }
+}
+document.querySelectorAll(".diag-line").forEach(el=>{
+  el.textContent = "Tiff's Audiobooks v" + APP_VERSION + " · " + containerKind();
+});
 function show(name){
   document.querySelectorAll(".view").forEach(v=>v.classList.remove("on"));
   $("view-"+name).classList.add("on");
