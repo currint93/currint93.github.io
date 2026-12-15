@@ -191,7 +191,7 @@
 /* Bump on EVERY deploy (date.counter, always increasing): the app checks
    for a newer version when opened/woken and reloads itself while paused,
    so Tiffany never keeps listening on stale code after a fix ships. */
-const APP_VERSION = "2026-12-15.6";
+const APP_VERSION = "2026-12-15.7";
 const $ = id => document.getElementById(id);
 /* diagnostic line: which build is actually running, and in what container
    (home-screen app vs browser tab vs in-app browser). Screen-off chapter
@@ -455,7 +455,10 @@ paintProfile();
    speeds push to the cloud (throttled, forced on pause/chapter change)
    and pull on sign-in/open, newest timestamp wins per book. Signed out,
    local profiles work exactly as before. */
-const SYNC_CONFIG = window.__SYNC_CONFIG || { url: "", anonKey: "" };
+const SYNC_CONFIG = window.__SYNC_CONFIG || {
+  url: "https://wwuolmxkajhdaofmpecq.supabase.co",
+  anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Ind3dW9sbXhrYWpoZGFvZm1wZWNxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczMDM4NDIsImV4cCI6MjExMjg3OTg0Mn0.WYO02MQcddMntdiCumrVmwgFbuTjIKTwqSq7KQ715Is"
+};
 let sb = null, syncUser = null, lastPush = 0;
 function syncEnabled(){ return !!(SYNC_CONFIG.url && SYNC_CONFIG.anonKey); }
 function syncName(user){
