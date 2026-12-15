@@ -53,6 +53,23 @@
   .play{ width:74px; height:74px; border-radius:50%; border:none; background:var(--red); color:#fff; font-size:27px; cursor:pointer; display:flex; align-items:center; justify-content:center; box-shadow:0 8px 22px rgba(200,16,46,.4); }
   .play:active{ background:var(--red-d); }
   .builtin{ text-align:center; color:var(--muted); font-size:13.5px; margin-top:12px; font-style:italic; }
+  .flag-btn{ width:100%; margin-top:14px; font-family:inherit; font-size:17px; font-weight:bold; color:#fff; background:var(--red); border:none; border-radius:999px; padding:14px 18px; cursor:pointer; box-shadow:0 8px 22px rgba(200,16,46,.35); }
+  .flag-btn:active{ background:var(--red-d); }
+  .flag-list-btn{ width:100%; margin-top:10px; font-family:inherit; font-size:15px; color:var(--text); background:var(--card2); border:1px solid var(--line); border-radius:999px; padding:11px 18px; cursor:pointer; }
+  #flag-list{ margin-top:12px; }
+  .flag-item{ background:var(--card2); border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin-bottom:10px; font-size:14.5px; line-height:1.5; }
+  .flag-item .fh{ color:var(--red); font-size:15.5px; }
+  .flag-item .fm{ color:var(--muted); font-size:13px; }
+  .flag-item .fn{ margin-top:5px; font-style:italic; }
+  .flag-item button{ font-family:inherit; font-size:13.5px; color:var(--muted); background:none; border:1px solid var(--line); border-radius:999px; padding:5px 13px; margin-top:8px; cursor:pointer; }
+  .flag-actions{ display:flex; gap:8px; flex-wrap:wrap; margin-top:4px; }
+  .flag-actions button{ flex:1; min-width:120px; font-family:inherit; font-size:15px; color:var(--text); background:var(--card2); border:1px solid var(--line); border-radius:999px; padding:11px 14px; cursor:pointer; }
+  .flag-actions button.primary{ background:var(--red); border-color:var(--red); color:#fff; font-weight:bold; }
+  #flag-overlay{ position:fixed; inset:0; background:rgba(0,0,0,.65); display:flex; align-items:center; justify-content:center; z-index:30; padding:20px; }
+  #flag-card{ background:var(--card); border:1px solid var(--line); border-radius:18px; padding:20px; width:100%; max-width:400px; max-height:90vh; overflow-y:auto; }
+  #flag-summary{ background:var(--card2); border:1px solid var(--line); border-radius:12px; padding:12px 14px; font-size:15px; line-height:1.55; }
+  #flag-note{ width:100%; margin-top:12px; background:var(--card2); border:1px solid var(--line); border-radius:14px; padding:12px 14px; color:var(--text); font-size:16px; font-family:inherit; outline:none; resize:vertical; }
+  #flag-msg{ color:var(--red); font-size:14.5px; text-align:center; margin-top:10px; min-height:20px; }
   .chapters{ margin-top:16px; }
   .chapters button{ display:flex; justify-content:space-between; width:100%; background:none; border:none; border-bottom:1px solid var(--line); color:var(--text); font-family:inherit; font-size:16px; padding:12px 4px; cursor:pointer; }
   .chapters button.cur{ color:var(--red); }
@@ -153,6 +170,9 @@
           <button class="cbtn" id="next-ch">Chapter &raquo;</button>
         </div>
       </div>
+      <button class="flag-btn" id="flag-btn">&#128681; Flag issue for Kit</button>
+      <button class="flag-list-btn" id="flag-list-btn" style="display:none"></button>
+      <div id="flag-list" style="display:none"></div>
       <p class="builtin diag-line">Built into the app &mdash; just press play.</p>
     </div>
     <div class="chapters" id="chapter-list"></div>
@@ -185,6 +205,20 @@
     </div>
   </div>
 </div>
+<div id="flag-overlay" style="display:none">
+  <div id="flag-card">
+    <div class="section-title" style="margin-top:0">&#128681; Flag this spot for Kit</div>
+    <div id="flag-summary"></div>
+    <textarea id="flag-note" rows="3" placeholder="What sounded wrong? (optional &mdash; type or dictate, or just skip it)"></textarea>
+    <p class="hint" style="text-align:left">Saving keeps the flag in this app on your phone. <b>Save &amp; send to Kit</b> shares or emails it so Kit actually gets it.</p>
+    <div class="flag-actions">
+      <button id="flag-save-btn">Save</button>
+      <button id="flag-send-btn" class="primary">Save &amp; send to Kit</button>
+      <button id="flag-cancel-btn">Cancel</button>
+    </div>
+    <p id="flag-msg"></p>
+  </div>
+</div>
 <nav>
   <button id="tab-search" class="on">Search</button>
   <button id="tab-library">My Audiobooks</button>
@@ -197,7 +231,7 @@
 /* Bump on EVERY deploy (date.counter, always increasing): the app checks
    for a newer version when opened/woken and reloads itself while paused,
    so Tiffany never keeps listening on stale code after a fix ships. */
-const APP_VERSION = "2026-12-15.10";
+const APP_VERSION = "2026-12-15.11";
 const $ = id => document.getElementById(id);
 let appReady = false; /* set once the player state exists (end of script) */
 /* diagnostic line: which build is actually running, and in what container
@@ -1042,6 +1076,215 @@ if("mediaSession" in navigator){
   navigator.mediaSession.setActionHandler("play", ()=>{ playRobust(); });
   navigator.mediaSession.setActionHandler("pause", ()=>{ wantPlay = false; pendingAutoplay = false; audio.pause(); });
 }
+/* ---------- flag an issue for Kit (Dec 15, 2026) ----------
+   One tap captures the exact spot (book, chapter, timestamp, speed,
+   version, listener) so Tiffany never has to write it down or come
+   back and forth in chat. There is no backend Kit can read, so a
+   flag only reaches Kit when she sends it: Save & send shares the
+   flag text (navigator.share) or falls back to clipboard + a
+   prefilled email to her Gmail, where Kit can find it. Saving alone
+   keeps flags in localStorage on this phone, listed under the
+   player with delete/clear. Flagging never pauses or touches
+   playback — the timestamp is captured at the tap. */
+const FLAGS_KEY = "nk2-issue-flags";
+let pendingFlag = null;
+function loadFlags(){
+  try{
+    const f = JSON.parse(localStorage.getItem(FLAGS_KEY) || "[]");
+    return Array.isArray(f) ? f : [];
+  }catch(e){ return []; }
+}
+function storeFlags(flags){
+  try{ localStorage.setItem(FLAGS_KEY, JSON.stringify(flags.slice(-200))); }catch(e){}
+}
+function captureFlag(){
+  const now = new Date();
+  return {
+    id: now.getTime() + "-" + Math.random().toString(36).slice(2, 8),
+    bookId: currentBook.id,
+    bookTitle: currentBook.title,
+    author: currentBook.author || "",
+    chapterIdx: idx,
+    chapterLabel: CHAPTERS[idx] ? CHAPTERS[idx][0] : ("Chapter " + (idx + 1)),
+    chapterTime: Math.round(curTime() * 10) / 10,
+    chapterTimeFmt: fmt(curTime()),
+    bookPos: Math.round(bookPos() * 10) / 10,
+    bookPosFmt: fmt(bookPos()),
+    bookTotalFmt: fmt(TOTAL),
+    speed: SPEEDS[speedIdx],
+    appVersion: APP_VERSION,
+    profile: currentProfile,
+    playing: !audio.paused,
+    flaggedAt: now.toISOString(),
+    flaggedAtLocal: now.toLocaleString(),
+    note: ""
+  };
+}
+function flagLine(f){
+  let s = "🚩 " + f.bookTitle + " — " + f.chapterLabel +
+    " at " + f.chapterTimeFmt + " into the chapter" +
+    " (book position " + f.bookPosFmt + " / " + f.bookTotalFmt + ")" +
+    ", speed " + f.speed + "×, listener " + f.profile +
+    ", flagged " + f.flaggedAtLocal + ", app v" + f.appVersion +
+    " [book id: " + f.bookId + ", chapter index " + f.chapterIdx +
+    ", chapter seconds " + f.chapterTime + "]";
+  if(f.note) s += "\n   Note: " + f.note;
+  return s;
+}
+function flagsText(flags){
+  return "Audiobook issue flag" + (flags.length === 1 ? "" : "s") +
+    " for Kit (" + flags.length + "):\n\n" +
+    flags.map(flagLine).join("\n\n");
+}
+function paintFlags(){
+  const flags = loadFlags();
+  const listBtn = $("flag-list-btn"), box = $("flag-list");
+  if(!flags.length){
+    listBtn.style.display = "none";
+    box.style.display = "none";
+    box.innerHTML = "";
+    return;
+  }
+  listBtn.style.display = "";
+  listBtn.textContent = "Saved flags (" + flags.length + ") " +
+    (box.style.display === "none" ? "▾" : "▴");
+  box.innerHTML = "";
+  flags.slice().reverse().forEach(f=>{
+    const item = document.createElement("div");
+    item.className = "flag-item";
+    const head = document.createElement("div");
+    head.className = "fh";
+    head.textContent = "🚩 " + f.bookTitle + " — " + f.chapterLabel +
+      " at " + f.chapterTimeFmt;
+    const meta = document.createElement("div");
+    meta.className = "fm";
+    meta.textContent = "Book " + f.bookPosFmt + " / " + f.bookTotalFmt +
+      " · " + f.speed + "× · " + f.profile + " · " + f.flaggedAtLocal;
+    item.appendChild(head);
+    item.appendChild(meta);
+    if(f.note){
+      const note = document.createElement("div");
+      note.className = "fn";
+      note.textContent = "“" + f.note + "”";
+      item.appendChild(note);
+    }
+    const del = document.createElement("button");
+    del.textContent = "Delete this flag";
+    del.onclick = ()=>{
+      storeFlags(loadFlags().filter(x=>x.id !== f.id));
+      paintFlags();
+    };
+    item.appendChild(del);
+    box.appendChild(item);
+  });
+  const actions = document.createElement("div");
+  actions.className = "flag-actions";
+  const sendAll = document.createElement("button");
+  sendAll.className = "primary";
+  sendAll.textContent = "Send all to Kit";
+  sendAll.onclick = ()=>sendFlags(loadFlags());
+  const copyAll = document.createElement("button");
+  copyAll.textContent = "Copy flags";
+  copyAll.onclick = ()=>copyFlags(loadFlags());
+  const clearAll = document.createElement("button");
+  clearAll.textContent = "Clear all";
+  clearAll.onclick = ()=>{
+    if(confirm("Delete all " + loadFlags().length + " saved flags?")){
+      storeFlags([]);
+      paintFlags();
+    }
+  };
+  actions.appendChild(sendAll);
+  actions.appendChild(copyAll);
+  actions.appendChild(clearAll);
+  box.appendChild(actions);
+  const hint = document.createElement("p");
+  hint.className = "hint";
+  hint.style.textAlign = "left";
+  hint.textContent = "Saved flags stay on this phone until you send them. Sending shares or emails them to Kit.";
+  box.appendChild(hint);
+}
+function copyFlags(flags){
+  const text = flagsText(flags);
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    return navigator.clipboard.writeText(text)
+      .then(()=>{ $("flag-msg").textContent = "Copied — paste it to Kit in chat."; return true; })
+      .catch(()=>false);
+  }
+  return Promise.resolve(false);
+}
+function emailFlags(flags){
+  const url = "mailto:currint93@gmail.com?subject=" +
+    encodeURIComponent("Audiobook issue flag") +
+    "&body=" + encodeURIComponent(flagsText(flags));
+  window.location.href = url;
+}
+function sendFlags(flags){
+  if(!flags.length) return;
+  const text = flagsText(flags);
+  if(navigator.share){
+    navigator.share({ title: "Audiobook issue flag", text: text })
+      .then(()=>{ $("flag-msg").textContent = "Shared — Kit will get it from there."; })
+      .catch(err=>{
+        if(err && err.name === "AbortError") return; /* she backed out */
+        copyFlags(flags).then(()=>emailFlags(flags));
+      });
+  } else {
+    copyFlags(flags).then(()=>emailFlags(flags));
+  }
+}
+function closeFlagSheet(){
+  pendingFlag = null;
+  $("flag-overlay").style.display = "none";
+  $("flag-note").value = "";
+  $("flag-msg").textContent = "";
+}
+function savePendingFlag(){
+  if(!pendingFlag) return null;
+  pendingFlag.note = $("flag-note").value.trim();
+  const flags = loadFlags();
+  flags.push(pendingFlag);
+  storeFlags(flags);
+  const saved = pendingFlag;
+  pendingFlag = null;
+  $("flag-note").value = "";
+  paintFlags();
+  return saved;
+}
+$("flag-btn").onclick = ()=>{
+  pendingFlag = captureFlag();
+  const f = pendingFlag;
+  $("flag-summary").textContent =
+    f.bookTitle + " — " + f.chapterLabel + " at " + f.chapterTimeFmt +
+    " into the chapter (book " + f.bookPosFmt + " / " + f.bookTotalFmt +
+    "), " + f.speed + "×, " + f.profile + ". Spot captured — playback keeps going.";
+  $("flag-msg").textContent = "";
+  $("flag-overlay").style.display = "flex";
+};
+$("flag-save-btn").onclick = ()=>{
+  if(savePendingFlag()){
+    $("flag-overlay").style.display = "none";
+    $("flag-list").style.display = "";
+    paintFlags();
+  }
+};
+$("flag-send-btn").onclick = ()=>{
+  const saved = savePendingFlag();
+  if(!saved) return;
+  $("flag-overlay").style.display = "none";
+  $("flag-list").style.display = "";
+  paintFlags();
+  sendFlags(loadFlags());
+};
+$("flag-cancel-btn").onclick = closeFlagSheet;
+$("flag-overlay").onclick = e=>{ if(e.target === $("flag-overlay")) closeFlagSheet(); };
+$("flag-list-btn").onclick = ()=>{
+  const box = $("flag-list");
+  box.style.display = box.style.display === "none" ? "" : "none";
+  paintFlags();
+};
+paintFlags();
+
 /* restore her place in the current book (paused, no autoplay) */
 function restorePos(){
   try{
