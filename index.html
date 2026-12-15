@@ -66,6 +66,7 @@
   .profile-add{ display:flex; gap:8px; margin-top:6px; }
   .profile-add input{ flex:1; min-width:0; background:var(--card2); border:1px solid var(--line); border-radius:999px; padding:11px 16px; color:var(--text); font-size:16px; font-family:inherit; outline:none; }
   .profile-add button{ background:var(--red); color:#fff; border:none; border-radius:999px; padding:11px 20px; font-family:inherit; font-size:16px; cursor:pointer; }
+  #sync-box input{ width:100%; background:var(--card2); border:1px solid var(--line); border-radius:999px; padding:11px 16px; color:var(--text); font-size:16px; font-family:inherit; outline:none; margin-bottom:8px; }
   nav{ position:fixed; left:0; right:0; bottom:0; background:rgba(13,13,18,.97); border-top:1px solid var(--line); display:flex; z-index:10; }
   nav button{ flex:1; background:none; border:none; color:var(--muted); font-family:inherit; font-size:16px; padding:16px 0 calc(14px + env(safe-area-inset-bottom)); cursor:pointer; }
   nav button.on{ color:var(--red); font-weight:bold; }
@@ -160,6 +161,22 @@
       <button id="profile-add-btn">Add</button>
     </div>
     <p class="hint" style="text-align:left">Each person keeps their own place in every book, on this phone.</p>
+    <div id="sync-box" style="display:none">
+      <div class="section-title" style="font-size:16px;margin:16px 0 8px">Sync across phones</div>
+      <div id="sync-signedout">
+        <input id="sync-email" type="email" placeholder="Email" autocomplete="email">
+        <input id="sync-pass" type="password" placeholder="Password" autocomplete="current-password">
+        <div class="profile-add">
+          <button id="sync-signin-btn">Sign in</button>
+          <button id="sync-signup-btn" style="background:var(--card2);border:1px solid var(--line);color:var(--text)">Create account</button>
+        </div>
+      </div>
+      <div id="sync-signedin" style="display:none">
+        <p class="hint" id="sync-who" style="text-align:left;margin-top:0"></p>
+        <button id="sync-signout-btn" class="chip">Sign out</button>
+      </div>
+      <p class="hint" id="sync-msg" style="text-align:left"></p>
+    </div>
   </div>
 </div>
 <nav>
@@ -173,7 +190,7 @@
 /* Bump on EVERY deploy (date.counter, always increasing): the app checks
    for a newer version when opened/woken and reloads itself while paused,
    so Tiffany never keeps listening on stale code after a fix ships. */
-const APP_VERSION = "2026-12-15.4";
+const APP_VERSION = "2026-12-15.5";
 const $ = id => document.getElementById(id);
 /* diagnostic line: which build is actually running, and in what container
    (home-screen app vs browser tab vs in-app browser). Screen-off chapter
@@ -427,6 +444,133 @@ $("profile-add-btn").onclick = addProfile;
 $("profile-name").addEventListener("keydown", e=>{ if(e.key === "Enter") addProfile(); });
 paintProfile();
 
+/* ---------- account sync across phones (Supabase) ----------
+   Dormant until SYNC_CONFIG is filled in from Tiffany's Supabase project
+   (see SYNC-SETUP.md): with no config, no sync UI shows and nothing
+   changes. Signed in, the account IS the listener profile — places and
+   speeds push to the cloud (throttled, forced on pause/chapter change)
+   and pull on sign-in/open, newest timestamp wins per book. Signed out,
+   local profiles work exactly as before. */
+const SYNC_CONFIG = window.__SYNC_CONFIG || { url: "", anonKey: "" };
+let sb = null, syncUser = null, lastPush = 0;
+function syncEnabled(){ return !!(SYNC_CONFIG.url && SYNC_CONFIG.anonKey); }
+function syncName(user){
+  const prefix = ((user && user.email) || "").split("@")[0].replace(/[^a-zA-Z ]/g, " ").trim();
+  return prefix ? prefix.charAt(0).toUpperCase() + prefix.slice(1) : "Listener";
+}
+function paintSyncUI(){
+  const box = $("sync-box");
+  if(!box) return;
+  box.style.display = syncEnabled() ? "block" : "none";
+  if(!syncEnabled()) return;
+  $("sync-signedout").style.display = syncUser ? "none" : "block";
+  $("sync-signedin").style.display = syncUser ? "block" : "none";
+  if(syncUser) $("sync-who").textContent = "Signed in as " + syncUser.email + " — your place syncs across phones.";
+}
+function syncMsg(text){ const el = $("sync-msg"); if(el) el.textContent = text || ""; }
+function adoptSyncProfile(){
+  if(!syncUser) return;
+  const name = syncName(syncUser);
+  const existing = profiles.find(p=>p.toLowerCase() === name.toLowerCase());
+  if(existing){
+    if(currentProfile !== existing){ savePos(); currentProfile = existing; persistProfiles(); paintProfile(); applySpeed(); restorePos(); paintPlay(); }
+  } else {
+    profiles.push(name);
+    savePos(); currentProfile = name; persistProfiles(); paintProfile(); applySpeed(); restorePos(); paintPlay();
+  }
+}
+function syncPush(force){
+  if(!sb || !syncUser) return;
+  const now = Date.now();
+  if(!force && now - lastPush < 15000) return;
+  lastPush = now;
+  sb.from("positions").upsert({
+    user_id: syncUser.id, book_id: currentBook.id,
+    chapter_idx: idx, t: audio.currentTime || 0,
+    speed: SPEEDS[speedIdx], updated_at: new Date(now).toISOString()
+  }).then(()=>{}, ()=>{});
+}
+function syncPull(){
+  if(!sb || !syncUser) return;
+  sb.from("positions").select("*").eq("user_id", syncUser.id).then(({data, error})=>{
+    if(error || !data) return;
+    if(!data.length){
+      /* first sign-in: upload this phone's places for the profile */
+      Object.keys(BOOK_CHAPTERS).forEach(bookId=>{
+        try{
+          const local = JSON.parse(localStorage.getItem("nk2-pos-" + currentProfile + "-" + bookId) || "null");
+          if(local && typeof local.i === "number"){
+            sb.from("positions").upsert({
+              user_id: syncUser.id, book_id: bookId, chapter_idx: local.i,
+              t: local.t || 0, speed: null,
+              updated_at: new Date(local.ts || Date.now()).toISOString()
+            }).then(()=>{}, ()=>{});
+          }
+        }catch(e){}
+      });
+      return;
+    }
+    let currentChanged = false;
+    data.forEach(row=>{
+      const key = "nk2-pos-" + currentProfile + "-" + row.book_id;
+      let local = null;
+      try{ local = JSON.parse(localStorage.getItem(key) || "null"); }catch(e){}
+      const cloudTs = Date.parse(row.updated_at) || 0;
+      if(!local || cloudTs > (local.ts || 0)){
+        try{
+          localStorage.setItem(key, JSON.stringify({ i: row.chapter_idx, t: row.t || 0, ts: cloudTs }));
+          if(row.speed) localStorage.setItem("nk2-speed-" + currentProfile + "-" + row.book_id, String(row.speed));
+        }catch(e){}
+        if(row.book_id === currentBook.id) currentChanged = true;
+      }
+    });
+    if(currentChanged && audio.paused){ applySpeed(); restorePos(); paintPlay(); }
+  }, ()=>{});
+}
+function startSyncClient(){
+  sb = window.supabase.createClient(SYNC_CONFIG.url, SYNC_CONFIG.anonKey);
+  sb.auth.getSession().then(({data})=>{
+    syncUser = data.session ? data.session.user : null;
+    paintSyncUI();
+    if(syncUser){ adoptSyncProfile(); syncPull(); }
+  });
+  sb.auth.onAuthStateChange((event, session)=>{
+    syncUser = session ? session.user : null;
+    paintSyncUI();
+    if(syncUser){ adoptSyncProfile(); syncPull(); }
+  });
+}
+function initSync(){
+  paintSyncUI();
+  if(!syncEnabled()) return;
+  const s = document.createElement("script");
+  s.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
+  s.onload = startSyncClient;
+  document.head.appendChild(s);
+}
+$("sync-signin-btn").onclick = ()=>{
+  if(!sb) return;
+  syncMsg("Signing in…");
+  sb.auth.signInWithPassword({ email: $("sync-email").value.trim(), password: $("sync-pass").value })
+    .then(({error})=>{ syncMsg(error ? error.message : ""); closeProfiles(); }, e=>syncMsg(String(e)));
+};
+$("sync-signup-btn").onclick = ()=>{
+  if(!sb) return;
+  syncMsg("Creating account…");
+  sb.auth.signUp({ email: $("sync-email").value.trim(), password: $("sync-pass").value })
+    .then(({data, error})=>{
+      if(error) syncMsg(error.message);
+      else if(data.session){ syncMsg(""); closeProfiles(); }
+      else syncMsg("Account created — now tap Sign in.");
+    }, e=>syncMsg(String(e)));
+};
+$("sync-signout-btn").onclick = ()=>{
+  if(!sb) return;
+  syncPush(true);
+  sb.auth.signOut().then(()=>{ syncMsg(""); }, ()=>{});
+};
+initSync();
+
 /* ---------- per-book playback speed ----------
    Every book opens at 1.25x by default. If Tiffany changes the speed in
    the player, that choice is remembered for that book only (localStorage
@@ -463,6 +607,7 @@ function openBook(b){
   applySpeed();
   restorePos();
   show("book");
+  syncPull(); /* if another phone left a newer place, it lands paused */
 }
 
 function fmt(s){ s = Math.max(0, Math.floor(s)); const h = Math.floor(s/3600), m = Math.floor(s%3600/60), x = s%60;
@@ -668,7 +813,7 @@ $("seek").addEventListener("input", ()=>{
 const playBtn = $("play-btn");
 function paintPlay(){ playBtn.innerHTML = audio.paused ? "&#9654;" : "&#10074;&#10074;"; }
 audio.addEventListener("play", ()=>{ paintPlay(); savePos(); });
-audio.addEventListener("pause", ()=>{ paintPlay(); savePos(); });
+audio.addEventListener("pause", ()=>{ paintPlay(); savePos(); syncPush(true); });
 playBtn.onclick = ()=>{ if(audio.paused) playRobust(); else { wantPlay = false; pendingAutoplay = false; audio.pause(); } };
 $("back30").onclick = ()=>{
   const t = (audio.currentTime || 0) - 30;
@@ -694,10 +839,11 @@ speedBtn.onclick = ()=>{
 };
 function posKey(id){ return "nk2-pos-" + currentProfile + "-" + id; }
 function savePos(){
-  try{ localStorage.setItem(posKey(currentBook.id), JSON.stringify({ i: idx, t: audio.currentTime || 0 })); }catch(e){}
+  try{ localStorage.setItem(posKey(currentBook.id), JSON.stringify({ i: idx, t: audio.currentTime || 0, ts: Date.now() })); }catch(e){}
+  syncPush(false);
 }
 setInterval(savePos, 5000);
-window.addEventListener("pagehide", savePos);
+window.addEventListener("pagehide", ()=>{ savePos(); syncPush(true); });
 if("mediaSession" in navigator){
   navigator.mediaSession.setActionHandler("previoustrack", ()=>{ if(idx > 0) loadChapter(idx-1, 0, true); });
   navigator.mediaSession.setActionHandler("nexttrack", ()=>{ if(idx < CHAPTERS.length-1) loadChapter(idx+1, 0, true); });
