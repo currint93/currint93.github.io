@@ -85,6 +85,7 @@
       <input id="q" type="search" placeholder="Search your shelf&hellip;" autocomplete="off">
     </div>
     <p class="hint" id="search-hint">Your finished immersive audiobooks live here.<br>Search a title, an author, a trope, a kink &mdash; anything.</p>
+    <div id="last-played"></div>
     <div id="results"></div>
   </section>
 
@@ -190,7 +191,7 @@
 /* Bump on EVERY deploy (date.counter, always increasing): the app checks
    for a newer version when opened/woken and reloads itself while paused,
    so Tiffany never keeps listening on stale code after a fix ships. */
-const APP_VERSION = "2026-12-15.5";
+const APP_VERSION = "2026-12-15.6";
 const $ = id => document.getElementById(id);
 /* diagnostic line: which build is actually running, and in what container
    (home-screen app vs browser tab vs in-app browser). Screen-off chapter
@@ -207,6 +208,7 @@ document.querySelectorAll(".diag-line").forEach(el=>{
   el.textContent = "Tiff's Audiobooks v" + APP_VERSION + " · " + containerKind();
 });
 function show(name){
+  if(name === "search") paintLastPlayed();
   document.querySelectorAll(".view").forEach(v=>v.classList.remove("on"));
   $("view-"+name).classList.add("on");
   $("tab-search").classList.toggle("on", name==="search");
@@ -248,10 +250,11 @@ function renderResults(list){
   const box = $("results"); box.innerHTML = "";
   list.forEach(b=>box.appendChild(resultCard(b)));
   $("search-hint").style.display = list.length ? "none" : "block";
+  $("last-played").style.display = list.length ? "none" : "block";
 }
 $("q").addEventListener("input", ()=>{
   const s = $("q").value.trim().toLowerCase();
-  if(!s){ $("results").innerHTML = ""; $("search-hint").style.display = "block"; return; }
+  if(!s){ $("results").innerHTML = ""; $("search-hint").style.display = "block"; $("last-played").style.display = "block"; paintLastPlayed(); return; }
   renderResults(CATALOG.filter(b=>b.tags.includes(s) || b.title.toLowerCase().includes(s) || b.author.toLowerCase().includes(s)));
 });
 
@@ -400,6 +403,7 @@ function paintProfile(){
   document.querySelectorAll(".profile-btn").forEach(b=>{
     b.textContent = "Listening as " + currentProfile + " ▾";
   });
+  paintLastPlayed();
 }
 function renderProfileList(){
   const box = $("profile-list");
@@ -570,6 +574,48 @@ $("sync-signout-btn").onclick = ()=>{
   sb.auth.signOut().then(()=>{ syncMsg(""); }, ()=>{});
 };
 initSync();
+
+/* ---------- last played (continue listening on Search) ----------
+   Per listener profile. Recorded whenever playback actually starts;
+   the card shows that book with the saved chapter/place and resumes
+   playing on tap. Hidden while search results are showing. */
+function recordLastPlayed(){
+  try{ localStorage.setItem("nk2-lastplayed-" + currentProfile,
+    JSON.stringify({ bookId: currentBook.id, ts: Date.now() })); }catch(e){}
+  paintLastPlayed();
+}
+function paintLastPlayed(){
+  const box = $("last-played");
+  if(!box) return;
+  let last = null;
+  try{ last = JSON.parse(localStorage.getItem("nk2-lastplayed-" + currentProfile) || "null"); }catch(e){}
+  const b = last && CATALOG.find(x=>x.id === last.bookId && x.ready);
+  if(!b){ box.innerHTML = ""; return; }
+  let saved = null;
+  try{
+    saved = JSON.parse(localStorage.getItem("nk2-pos-" + currentProfile + "-" + b.id) || "null");
+    if(!saved && currentProfile === "Tiffany")
+      saved = JSON.parse(localStorage.getItem("nk2-pos-" + b.id) || "null");
+  }catch(e){}
+  const badge = saved && typeof saved.i === "number"
+    ? "▶ Chapter " + (saved.i + 1) + " · " + fmt(saved.t || 0) + " in"
+    : "▶ Start listening";
+  box.innerHTML = "";
+  const title = document.createElement("div");
+  title.className = "section-title";
+  title.textContent = "Continue listening";
+  box.appendChild(title);
+  const btn = document.createElement("button");
+  btn.className = "card";
+  btn.innerHTML = '<img alt=""><div class="meta"><div class="t">' + b.title + '</div>' +
+    '<div class="a">' + b.author + (b.series ? " · " + b.series + " #" + b.n : "") + '</div>' +
+    '<span class="badge">' + badge + '</span></div>';
+  btn.querySelector("img").src = coverFor(b);
+  if(!coverFor(b)) btn.querySelector("img").style.display = "none";
+  btn.onclick = ()=>{ openBook(b); playRobust(); };
+  box.appendChild(btn);
+}
+paintLastPlayed();
 
 /* ---------- per-book playback speed ----------
    Every book opens at 1.25x by default. If Tiffany changes the speed in
@@ -812,7 +858,7 @@ $("seek").addEventListener("input", ()=>{
 });
 const playBtn = $("play-btn");
 function paintPlay(){ playBtn.innerHTML = audio.paused ? "&#9654;" : "&#10074;&#10074;"; }
-audio.addEventListener("play", ()=>{ paintPlay(); savePos(); });
+audio.addEventListener("play", ()=>{ paintPlay(); savePos(); recordLastPlayed(); });
 audio.addEventListener("pause", ()=>{ paintPlay(); savePos(); syncPush(true); });
 playBtn.onclick = ()=>{ if(audio.paused) playRobust(); else { wantPlay = false; pendingAutoplay = false; audio.pause(); } };
 $("back30").onclick = ()=>{
