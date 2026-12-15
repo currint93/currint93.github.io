@@ -190,13 +190,14 @@
   <button id="tab-library">My Audiobooks</button>
 </nav>
 <audio id="audio" preload="auto"></audio>
+<audio id="audio-b" preload="auto"></audio>
 <script src="cover-data.js"></script>
 <script src="icon-data.js"></script>
 <script>
 /* Bump on EVERY deploy (date.counter, always increasing): the app checks
    for a newer version when opened/woken and reloads itself while paused,
    so Tiffany never keeps listening on stale code after a fix ships. */
-const APP_VERSION = "2026-12-15.9";
+const APP_VERSION = "2026-12-15.10";
 const $ = id => document.getElementById(id);
 let appReady = false; /* set once the player state exists (end of script) */
 /* diagnostic line: which build is actually running, and in what container
@@ -385,7 +386,14 @@ function setBookChapters(id){
   TOTAL = acc;
   buildChapterList();
 }
-const audio = $("audio");
+let audio = $("audio");
+const audioB = $("audio-b");
+function otherAudio(){ return audio === audioB ? $("audio") : audioB; }
+/* both elements carry the same listeners; only the current one acts, so
+   the standby element preloading the next chapter can never drive the UI */
+function onAudio(type, fn){
+  [audio, audioB].forEach(el=>el.addEventListener(type, e=>{ if(e.target === audio) fn(e); }));
+}
 let idx = 0;
 
 /* ---------- listener profiles (small sign-in) ----------
@@ -712,6 +720,7 @@ function bookSpeedIdx(id){
 function applySpeed(){
   speedIdx = bookSpeedIdx(currentBook.id);
   audio.playbackRate = SPEEDS[speedIdx];
+  otherAudio().playbackRate = SPEEDS[speedIdx];
   speedBtn.textContent = SPEEDS[speedIdx] + "×";
 }
 function paintBookHead(){
@@ -763,70 +772,79 @@ function markCurrent(){
       album: "Tiff's Audiobooks", artwork: [{ src: "icon.svg", sizes: "512x512" }] });
   }
 }
-/* Next-chapter prefetch, held in memory as a blob. The chapter boundary
-   is where screen-off playback died (Dark One Ch. 16 -> 17, Dec 15): the
-   moment a chapter ends the page is hidden AND silent, so fetching the
-   next file over the network can stall (Doze / suspended network) and
-   the timer-based retries don't run until the screen wakes. Downloading
-   the next chapter WHILE this one plays (page audible, network exempt)
-   means the boundary needs no network at all — the next chapter is
-   already on the phone. Same total data as listening through; if the
-   fetch hasn't finished by the boundary, loadChapter falls back to the
-   plain file URL exactly as before. */
-let nextBlob = null;      /* {book, i, url} — prefetched next chapter */
-let curBlobUrl = null;    /* object URL currently assigned to the player */
-let prefetchCtl = null;   /* AbortController for the in-flight prefetch */
-let prefetchFor = null;   /* {book, i} the in-flight prefetch targets */
+/* Seamless chapter boundary (Dec 15, Ch. 35 stopped when it started and
+   Ch. 37 did not play on its own): swapping src on the one playing
+   element at the boundary, screen off, can stall paused — the page is
+   hidden, timers do not run, and the new load's play() gets refused or
+   stranded. So the next chapter preloads into a STANDBY element while
+   this one plays (page audible, network exempt), and at the boundary
+   the standby starts playing FIRST, while the current chapter is still
+   audible, then becomes the player. There is no silent gap and no src
+   switch on the playing element. If the standby is not ready, the old
+   loadChapter path is the fallback, with the pause-event resume and
+   watchdog behind it. */
 let pendingAutoplay = false; /* this load should start playing by itself */
 let pendingOffset = 0; /* saved spot being loaded; shown until metadata lands */
 function prefetchNext(){
   const i = idx + 1, book = currentBook.id;
   if(i >= CHAPTERS.length) return;
-  if(nextBlob && nextBlob.book === book && nextBlob.i === i) return;
-  if(prefetchFor && prefetchFor.book === book && prefetchFor.i === i) return;
-  if(prefetchCtl) prefetchCtl.abort();
-  const ctl = new AbortController();
-  prefetchCtl = ctl;
-  prefetchFor = { book: book, i: i };
-  fetch(CHAPTERS[i][2], { signal: ctl.signal })
-    .then(r => { if(!r.ok) throw new Error("prefetch " + r.status); return r.blob(); })
-    .then(b => {
-      if(prefetchFor && prefetchFor.book === book && prefetchFor.i === i) prefetchFor = null;
-      if(ctl.signal.aborted) return;
-      if(nextBlob) URL.revokeObjectURL(nextBlob.url);
-      nextBlob = { book: book, i: i, url: URL.createObjectURL(b) };
-    })
-    .catch(()=>{
-      if(prefetchFor && prefetchFor.book === book && prefetchFor.i === i) prefetchFor = null;
-    });
+  const standby = otherAudio();
+  if(standby.dataset.book === book && +standby.dataset.idx === i && standby.src) return;
+  standby.dataset.book = book;
+  standby.dataset.idx = i;
+  standby.preload = "auto";
+  standby.src = CHAPTERS[i][2];
+  try{ standby.load(); }catch(e){}
 }
 function loadChapter(i, offset, autoplay){
   idx = i;
-  let src = CHAPTERS[i][2];
-  if(nextBlob && nextBlob.book === currentBook.id && nextBlob.i === i){
-    src = nextBlob.url; nextBlob = null;
-  }
-  const oldBlob = curBlobUrl;
-  curBlobUrl = src.indexOf("blob:") === 0 ? src : null;
-  audio.src = src;
-  if(oldBlob && oldBlob !== src) setTimeout(()=>URL.revokeObjectURL(oldBlob), 1000);
+  audio.src = CHAPTERS[i][2];
   applySpeed();
   const startAt = offset || 0;
   pendingOffset = startAt;
   if(startAt > 0){
-    const onMeta = ()=>{ audio.currentTime = startAt; pendingOffset = 0; updTimes(); audio.removeEventListener("loadedmetadata", onMeta); };
-    audio.addEventListener("loadedmetadata", onMeta);
+    const el = audio;
+    const onMeta = ()=>{ el.currentTime = startAt; pendingOffset = 0; updTimes(); el.removeEventListener("loadedmetadata", onMeta); };
+    el.addEventListener("loadedmetadata", onMeta);
   }
   markCurrent(); updTimes();
   pendingAutoplay = !!autoplay;
   /* keep the media session marked playing across a chapter change, so the
      OS never sees a gap at the boundary and drops the audio task */
   if(autoplay){ setSessionState("playing"); playRobust(); }
-  /* fetch the following chapter into memory while this one plays; the
-     short delay lets this chapter's own buffering get going first.
+  /* preload the following chapter into the standby while this one plays;
+     the short delay lets this chapter's own buffering get going first.
      Only when actually playing — opening a book to look at it shouldn't
      download anything; pressing play prefetches via the 'play' handler. */
   if(autoplay) setTimeout(()=>{ if(idx === i) prefetchNext(); }, 2500);
+}
+function advanceToNext(){
+  const nxt = idx + 1;
+  if(nxt >= CHAPTERS.length) return;
+  lastAdvance = Date.now();
+  const incoming = otherAudio();
+  const ready = incoming.dataset.book === currentBook.id
+    && +incoming.dataset.idx === nxt && incoming.readyState >= 2;
+  if(!ready){ loadChapter(nxt, 0, true); return; }
+  const outgoing = audio;
+  wantPlay = true;
+  pendingAutoplay = true;
+  setSessionState("playing");
+  try{ incoming.currentTime = 0; }catch(e){}
+  incoming.playbackRate = SPEEDS[speedIdx];
+  incoming.play().then(()=>{
+    audio = incoming;
+    idx = nxt;
+    pendingOffset = 0;
+    pendingAutoplay = false;
+    systemPaused = false;
+    outgoing.pause();
+    outgoing.dataset.book = "";
+    outgoing.dataset.idx = "";
+    markCurrent(); updTimes(); paintPlay();
+    savePos(); recordLastPlayed();
+    setTimeout(()=>{ if(idx === nxt) prefetchNext(); }, 2500);
+  }).catch(()=>{ loadChapter(nxt, 0, true); });
 }
 /* robust rollover: phone browsers sometimes refuse the next chapter's
    auto-start (signal hiccup / autoplay rules) — retry, and if the 'ended'
@@ -850,14 +868,14 @@ function playRobust(){
 function setSessionState(s){
   try{ if("mediaSession" in navigator) navigator.mediaSession.playbackState = s; }catch(e){}
 }
-audio.addEventListener("play", ()=>{
+onAudio("play", ()=>{
   wantPlay = true; setSessionState("playing");
   prefetchNext();
 });
 /* pendingAutoplay clears only once audio is actually flowing ('playing'),
    not on 'play': if the boundary play() stalls before sound comes out,
    the canplay resume below must still be armed */
-audio.addEventListener("playing", ()=>{ pendingAutoplay = false; systemPaused = false; });
+onAudio("playing", ()=>{ pendingAutoplay = false; systemPaused = false; });
 /* event-driven boundary resume: media events fire in a hidden page even
    when its timers don't, so if the boundary play() raced the load, the
    moment enough audio is ready this starts it — no screen wake needed.
@@ -865,7 +883,7 @@ audio.addEventListener("playing", ()=>{ pendingAutoplay = false; systemPaused = 
    or starts a book she only opened to look at. */
 let systemPaused = false; /* the OS paused us while she wanted playback */
 let lastAutoResume = 0;
-audio.addEventListener("canplay", ()=>{
+onAudio("canplay", ()=>{
   if((pendingAutoplay || systemPaused) && wantPlay && audio.paused && !audio.ended) playRobust();
 });
 /* NOTE: this 'pause' listener deliberately does NOT clear wantPlay.
@@ -879,7 +897,7 @@ audio.addEventListener("canplay", ()=>{
    system that keeps pausing (an ongoing call) is not fought in a loop;
    the watchdog and canplay keep retrying at their slower cadence. The
    end-of-chapter pause is left to the advance logic. */
-audio.addEventListener("pause", ()=>{
+onAudio("pause", ()=>{
   setSessionState("paused");
   if(!wantPlay || audio.ended || !audio.src) return;
   const d = audio.duration || 0, t = audio.currentTime || 0;
@@ -890,7 +908,7 @@ audio.addEventListener("pause", ()=>{
   lastAutoResume = now;
   playRobust();
 });
-audio.addEventListener("timeupdate", ()=>{
+onAudio("timeupdate", ()=>{
   if(!wantPlay || !audio.duration || idx >= CHAPTERS.length-1) return;
   if(Date.now() - lastAdvance <= 2500) return;
   const rem = audio.duration - audio.currentTime;
@@ -902,10 +920,10 @@ audio.addEventListener("timeupdate", ()=>{
      Dec 15). The paused branch covers a system pause in the final
      moments; 'ended' below remains the backstop. */
   if((!audio.paused && rem <= 0.75 && rem > 0) || (audio.paused && rem <= 0.75)){
-    lastAdvance = Date.now(); loadChapter(idx+1, 0, true);
+    advanceToNext();
   }
 });
-audio.addEventListener("error", ()=>{
+onAudio("error", ()=>{
   if(!wantPlay || !audio.src) return;
   const at = audio.currentTime || 0, i = idx;
   setTimeout(()=>{ if(wantPlay && idx === i) loadChapter(i, at, true); }, 1200);
@@ -916,8 +934,8 @@ function updTimes(){
   $("t-book").textContent = "Book " + fmt(bookPos()) + " / " + fmt(TOTAL);
   $("seek").value = d ? Math.round(curTime() / d * 1000) : 0;
 }
-audio.addEventListener("timeupdate", ()=>{ updTimes(); });
-audio.addEventListener("ended", ()=>{ if(idx < CHAPTERS.length-1){ lastAdvance = Date.now(); loadChapter(idx+1, 0, true); } });
+onAudio("timeupdate", ()=>{ updTimes(); });
+onAudio("ended", ()=>{ if(idx < CHAPTERS.length-1) advanceToNext(); });
 /* background rollover watchdog: if a chapter ends while the app is in the
    background or the screen is off, 'ended' can be missed and no timeupdate
    fires after the final pause, leaving the player stuck at the chapter end.
@@ -932,7 +950,7 @@ function rolloverWatch(){
   const d = audio.duration, t = audio.currentTime || 0;
   if(t !== lastProgressT){ lastProgressT = t; lastProgressAt = Date.now(); }
   if(t >= d - 0.5 && idx < CHAPTERS.length-1){
-    if(audio.paused || audio.ended){ lastAdvance = Date.now(); loadChapter(idx+1, 0, true); }
+    if(audio.paused || audio.ended) advanceToNext();
   } else if(audio.paused && !audio.ended && t < d - 0.5
      && Date.now() - lastNudge > 4000){
     /* no readyState gate: a stall can leave readyState at 0 with the
@@ -981,8 +999,8 @@ $("seek").addEventListener("input", ()=>{
 });
 const playBtn = $("play-btn");
 function paintPlay(){ playBtn.innerHTML = audio.paused ? "&#9654;" : "&#10074;&#10074;"; }
-audio.addEventListener("play", ()=>{ paintPlay(); savePos(); recordLastPlayed(); });
-audio.addEventListener("pause", ()=>{ paintPlay(); savePos(); syncPush(true); });
+onAudio("play", ()=>{ paintPlay(); savePos(); recordLastPlayed(); });
+onAudio("pause", ()=>{ paintPlay(); savePos(); syncPush(true); });
 playBtn.onclick = ()=>{ if(audio.paused) playRobust(); else { wantPlay = false; pendingAutoplay = false; audio.pause(); } };
 $("back30").onclick = ()=>{
   const t = (audio.currentTime || 0) - 30;
