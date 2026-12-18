@@ -7,7 +7,11 @@
 <meta name="theme-color" content="#0d0d12">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-192.svg">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tiff's Books">
 <style>
   :root{ --bg:#0d0d12; --card:#17171f; --card2:#1e1e28; --line:#262633; --text:#f2eef4; --muted:#a79fb3; --red:#c8102e; --red-d:#9c0c24; }
   *{ box-sizing:border-box; margin:0; padding:0; }
@@ -92,6 +96,12 @@
   nav{ position:fixed; left:0; right:0; bottom:0; background:rgba(13,13,18,.97); border-top:1px solid var(--line); display:flex; z-index:10; }
   nav button{ flex:1; background:none; border:none; color:var(--muted); font-family:inherit; font-size:16px; padding:16px 0 calc(14px + env(safe-area-inset-bottom)); cursor:pointer; }
   nav button.on{ color:var(--red); font-weight:bold; }
+  #install-banner{ display:none; margin:14px 2px 4px; background:var(--card); border:1px solid var(--red); border-radius:16px; padding:14px; }
+  #install-banner .t{ font-size:18px; margin-bottom:4px; }
+  #install-banner .d{ color:var(--muted); font-size:14.5px; line-height:1.5; }
+  #install-banner .row{ display:flex; gap:10px; margin-top:12px; }
+  #install-btn{ flex:1; font-family:inherit; font-size:16px; font-weight:bold; color:#fff; background:var(--red); border:none; border-radius:999px; padding:12px 16px; cursor:pointer; }
+  #install-dismiss{ font-family:inherit; font-size:15px; color:var(--muted); background:var(--card2); border:1px solid var(--line); border-radius:999px; padding:12px 16px; cursor:pointer; }
 </style>
 </head>
 <body>
@@ -100,6 +110,14 @@
   <p>Pretty outside &middot; Dangerous inside</p>
 </header>
 <main>
+  <div id="install-banner">
+    <div class="t">📲 Install Tiff's Audiobooks</div>
+    <div class="d" id="install-text">Put it on your home screen like a real app — your place saves, and it keeps playing with the screen off.</div>
+    <div class="row">
+      <button id="install-btn">Install the app</button>
+      <button id="install-dismiss">Not now</button>
+    </div>
+  </div>
   <!-- SEARCH -->
   <section class="view on" id="view-search">
     <div class="searchbox">
@@ -231,7 +249,7 @@
 /* Bump on EVERY deploy (date.counter, always increasing): the app checks
    for a newer version when opened/woken and reloads itself while paused,
    so Tiffany never keeps listening on stale code after a fix ships. */
-const APP_VERSION = "2026-12-15.11";
+const APP_VERSION = "2026-12-18.1";
 const $ = id => document.getElementById(id);
 let appReady = false; /* set once the player state exists (end of script) */
 /* diagnostic line: which build is actually running, and in what container
@@ -1329,6 +1347,115 @@ function restorePos(){
     } else loadChapter(0, 0, false);
   }catch(e){ loadChapter(0, 0, false); }
 }
+/* ---------- listener log (Dec 18, 2026, at Tiffany's request) ----------
+   She shares the app link/QR codes and wants to know if anyone opens
+   it and listens. Events go to her "Tiff Audiobooks Listener Log"
+   Google Form (no email collected): app open, and play presses
+   (throttled — first play per book/chapter, then at most one event
+   per 10 minutes, so chapter rollovers don't flood the log).
+   Payload: timestamp, event type, book/chapter, listener profile
+   name if set, app version, container, and a random per-device id
+   kept in localStorage. No location, no fingerprinting. Fire-and-
+   forget with keepalive; a failed send never touches playback.
+   (Supabase has no listener_events table and the anon key cannot
+   create one, so the Form is the log; Kit reads responses via the
+   Google Forms connector — see the immersive-audiobooks topic file.) */
+const LOG_ENDPOINT = "https://docs.google.com/forms/d/e/1FAIpQLSe8lOUMAb7vEx_bVTvLpJTjNsx1mLeOVUOrFZUIriFGnUC7VA/formResponse";
+const LOG_FIELD = "entry.1559370913";
+function deviceId(){
+  try{
+    let id = localStorage.getItem("nk2-device-id");
+    if(!id){
+      id = "dev-" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+      localStorage.setItem("nk2-device-id", id);
+    }
+    return id;
+  }catch(e){ return "dev-unknown"; }
+}
+function logEvent(type){
+  try{
+    const payload = {
+      type: type,
+      ts: new Date().toISOString(),
+      listener: currentProfile || "",
+      book: (currentBook && currentBook.id) || "",
+      bookTitle: (currentBook && currentBook.title) || "",
+      chapter: (CHAPTERS[idx] && CHAPTERS[idx][0]) || "",
+      chapterIdx: idx,
+      appVersion: APP_VERSION,
+      container: containerKind(),
+      device: deviceId()
+    };
+    const body = new URLSearchParams();
+    body.set(LOG_FIELD, JSON.stringify(payload));
+    fetch(LOG_ENDPOINT, { method: "POST", mode: "no-cors", keepalive: true, body: body }).catch(()=>{});
+  }catch(e){}
+}
+let lastPlayLogAt = 0, lastPlayLogKey = "";
+onAudio("play", ()=>{
+  const key = (currentBook && currentBook.id) + ":" + idx + ":" + currentProfile;
+  const now = Date.now();
+  if(key === lastPlayLogKey && now - lastPlayLogAt < 10 * 60 * 1000) return;
+  if(now - lastPlayLogAt < 60 * 1000) return; /* rollover bursts */
+  lastPlayLogKey = key; lastPlayLogAt = now;
+  logEvent("play");
+});
+
+/* ---------- install prompt (Dec 18, 2026, at Tiffany's request) ----------
+   Browsers do not allow silent auto-install, so this is the closest
+   real thing: a dismissible banner for new visitors. Android/Chrome
+   gets the native install prompt via beforeinstallprompt; iPhone/
+   Safari (no prompt API) gets Add to Home Screen steps. Hidden when
+   already installed (standalone) or after dismissal (remembered). */
+(function(){
+  try{
+    const banner = $("install-banner");
+    if(!banner) return;
+    const standalone = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches)
+      || window.navigator.standalone === true;
+    if(standalone) return;
+    if(localStorage.getItem("nk2-install-dismissed")) return;
+    const ua = navigator.userAgent || "";
+    const isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const isSafari = /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS/.test(ua);
+    let deferredPrompt = null;
+    window.addEventListener("beforeinstallprompt", e=>{
+      e.preventDefault();
+      deferredPrompt = e;
+      banner.style.display = "block";
+    });
+    window.addEventListener("appinstalled", ()=>{
+      banner.style.display = "none";
+      try{ localStorage.setItem("nk2-install-dismissed", "installed"); }catch(e){}
+      logEvent("installed");
+    });
+    if(isIOS && isSafari){
+      $("install-text").textContent = "Put it on your home screen like a real app: tap the Share button below, then “Add to Home Screen.” Your place saves, and it keeps playing with the screen off.";
+      $("install-btn").textContent = "Got it";
+      banner.style.display = "block";
+    }
+    $("install-btn").onclick = ()=>{
+      if(deferredPrompt){
+        deferredPrompt.prompt();
+        deferredPrompt.userChoice.then(choice=>{
+          if(choice && choice.outcome === "accepted"){
+            banner.style.display = "none";
+            try{ localStorage.setItem("nk2-install-dismissed", "installed"); }catch(e){}
+          }
+          deferredPrompt = null;
+        }).catch(()=>{});
+      } else {
+        banner.style.display = "none";
+        try{ localStorage.setItem("nk2-install-dismissed", "1"); }catch(e){}
+      }
+    };
+    $("install-dismiss").onclick = ()=>{
+      banner.style.display = "none";
+      try{ localStorage.setItem("nk2-install-dismissed", "1"); }catch(e){}
+    };
+  }catch(e){}
+})();
+
 /* first paint: the listener's last played book, loaded at their saved
    spot with its player on the Search screen; Book 1 if nothing played */
 appReady = true;
@@ -1341,6 +1468,7 @@ restorePos();
 paintPlay();
 paintLastPlayed();
 checkForUpdate();
+logEvent("open");
 </script>
 <script>
 if("serviceWorker" in navigator){ navigator.serviceWorker.register("sw.js").catch(()=>{}); }
