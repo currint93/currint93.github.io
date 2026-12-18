@@ -188,7 +188,7 @@
           <button class="cbtn" id="next-ch">Chapter &raquo;</button>
         </div>
       </div>
-      <button class="flag-btn" id="flag-btn">&#128681; Flag issue for Kit</button>
+      <button class="flag-btn" id="flag-btn" style="display:none">&#128681; Flag issue for Kit</button>
       <button class="flag-list-btn" id="flag-list-btn" style="display:none"></button>
       <div id="flag-list" style="display:none"></div>
       <p class="builtin diag-line">Built into the app &mdash; just press play.</p>
@@ -249,7 +249,7 @@
 /* Bump on EVERY deploy (date.counter, always increasing): the app checks
    for a newer version when opened/woken and reloads itself while paused,
    so Tiffany never keeps listening on stale code after a fix ships. */
-const APP_VERSION = "2026-12-18.1";
+const APP_VERSION = "2026-12-18.2";
 const $ = id => document.getElementById(id);
 let appReady = false; /* set once the player state exists (end of script) */
 /* diagnostic line: which build is actually running, and in what container
@@ -490,6 +490,7 @@ function paintProfile(){
   document.querySelectorAll(".profile-btn").forEach(b=>{
     b.textContent = "Listening as " + currentProfile + " ▾";
   });
+  if(typeof paintFlags === "function") paintFlags();
   paintLastPlayed();
 }
 function renderProfileList(){
@@ -560,6 +561,7 @@ function paintSyncUI(){
   $("sync-signedout").style.display = syncUser ? "none" : "block";
   $("sync-signedin").style.display = syncUser ? "block" : "none";
   if(syncUser) $("sync-who").textContent = "Signed in as " + syncUser.email + " — your place syncs across phones.";
+  if(typeof paintFlags === "function") paintFlags();
 }
 function syncMsg(text){ const el = $("sync-msg"); if(el) el.textContent = text || ""; }
 function adoptSyncProfile(){
@@ -1174,7 +1176,45 @@ function flagsText(flags){
     " for Kit (" + flags.length + "):\n\n" +
     flags.map(flagLine).join("\n\n");
 }
+/* Flag-for-Kit is Tiffany-only (Dec 18, 2026): other listeners who open
+   the shared link must not see the button, saved-flags list, or sheet.
+   She is recognized by her signed-in sync account
+   (currint93@gmail.com) — NOT by profile name alone, because every
+   fresh visitor starts on the default "Tiffany" profile. Discreet
+   fallback for her own phone if she is signed out: tap the version
+   line at the bottom 5 times to unlock on that device. */
+function isTiffany(){
+  try{
+    if(syncUser && (syncUser.email || "").toLowerCase() === "currint93@gmail.com") return true;
+    if(localStorage.getItem("nk2-flag-unlock") === "1") return true;
+  }catch(e){}
+  return false;
+}
+function paintFlagGate(){
+  const show = isTiffany();
+  $("flag-btn").style.display = show ? "" : "none";
+  if(!show){
+    $("flag-list-btn").style.display = "none";
+    $("flag-list").style.display = "none";
+    $("flag-overlay").style.display = "none";
+  }
+}
+let versionTaps = 0, versionTapAt = 0;
+document.querySelectorAll(".diag-line").forEach(el=>{
+  el.addEventListener("click", ()=>{
+    const now = Date.now();
+    if(now - versionTapAt > 3000) versionTaps = 0;
+    versionTapAt = now;
+    if(++versionTaps >= 5){
+      versionTaps = 0;
+      try{ localStorage.setItem("nk2-flag-unlock", "1"); }catch(e){}
+      paintFlags();
+    }
+  });
+});
 function paintFlags(){
+  paintFlagGate();
+  if(!isTiffany()) return;
   const flags = loadFlags();
   const listBtn = $("flag-list-btn"), box = $("flag-list");
   if(!flags.length){
