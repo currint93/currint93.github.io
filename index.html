@@ -262,10 +262,10 @@
       <div class="t">What's your name?</div>
       <div class="d">Your place in every book is saved under your name, so you always pick up right where you left off.</div>
       <input id="onboard-name" type="text" placeholder="Your name" autocomplete="name" maxlength="20">
+      <div class="d" id="onboard-name-msg" style="display:none;color:var(--red);margin-top:10px">You have to add your name to listen.</div>
       <div class="row">
         <button id="onboard-continue" class="primary">Continue</button>
       </div>
-      <button id="onboard-skip">Skip for now</button>
     </div>
   </div>
 </div>
@@ -296,7 +296,7 @@
 /* Bump on EVERY deploy (date.counter, always increasing): the app checks
    for a newer version when opened/woken and reloads itself while paused,
    so Tiffany never keeps listening on stale code after a fix ships. */
-const APP_VERSION = "2026-12-19.3";
+const APP_VERSION = "2026-12-19.4";
 const $ = id => document.getElementById(id);
 let appReady = false; /* set once the player state exists (end of script) */
 /* diagnostic line: which build is actually running, and in what container
@@ -666,11 +666,14 @@ paintProfile();
    Fresh device only: offer install (only when the browser gives a real
    install prompt), then ask their name — the name is their listener
    profile across the whole app, place saved under it in every book.
-   Existing users (any stored profile, place, or sync session) never
-   see it; the gate is stored state, not just the onboarded flag. */
+   The name is MANDATORY (Tiffany, Dec 19: "Make it no way for them to
+   skip adding their name in the pop up") — no skip button, no backdrop
+   or Escape dismiss; the pop-up blocks the app until a name is entered.
+   That includes people who skipped under the old flow: the onboarded
+   flag alone no longer exempts anyone without a name. Existing named
+   or signed-in users never see it. */
 (function(){
   try{
-    if(localStorage.getItem("nk2-onboarded")) return;
     /* already named or signed in before: never prompt. Saved places
        alone do NOT block it — people Tiffany sent the link to earlier
        listened under the default profile and should still get the name
@@ -764,12 +767,21 @@ paintProfile();
     };
     function submitName(){
       const name = ($("onboard-name").value || "").trim().slice(0, 20);
-      if(!name){ $("onboard-name").focus(); return; }
+      if(!name){
+        $("onboard-name-msg").style.display = "block";
+        $("onboard-name").style.borderColor = "var(--red)";
+        $("onboard-name").focus();
+        return; /* no name, no entry — the pop-up stays */
+      }
       finish(name);
     }
     $("onboard-continue").onclick = submitName;
     $("onboard-name").addEventListener("keydown", e=>{ if(e.key === "Enter") submitName(); });
-    $("onboard-skip").onclick = ()=>finish("");
+    /* mandatory: backdrop taps and Escape do not dismiss the pop-up */
+    overlay.addEventListener("click", e=>{ e.stopPropagation(); });
+    document.addEventListener("keydown", e=>{
+      if(e.key === "Escape" && overlay.style.display !== "none") e.preventDefault();
+    });
   }catch(e){}
 })();
 
