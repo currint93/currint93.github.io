@@ -296,7 +296,7 @@
 /* Bump on EVERY deploy (date.counter, always increasing): the app checks
    for a newer version when opened/woken and reloads itself while paused,
    so Tiffany never keeps listening on stale code after a fix ships. */
-const APP_VERSION = "2026-12-18.3";
+const APP_VERSION = "2026-12-19.1";
 const $ = id => document.getElementById(id);
 let appReady = false; /* set once the player state exists (end of script) */
 /* diagnostic line: which build is actually running, and in what container
@@ -337,7 +337,7 @@ const CATALOG = [
     tags:"their vicious darling nikki st crowe vicious lost boys dark romance romantasy why choose reverse harem fairytale retelling peter pan spicy" },
   { id:"fae-princes", title:"The Fae Princes", author:"Nikki St. Crowe", series:"Vicious Lost Boys", n:4, ready:true,
     tags:"the fae princes nikki st crowe vicious lost boys dark romance romantasy why choose reverse harem fairytale retelling peter pan fae spicy" },
-  { id:"den-of-vipers", title:"Den of Vipers", author:"K.A. Knight", series:"", n:0, ready:false, standalone:true,
+  { id:"den-of-vipers", title:"Den of Vipers", author:"K.A. Knight", series:"", n:0, ready:true, standalone:true,
     tags:"den of vipers k a knight roxy ryder kenzo garrett diesel dark romance why choose reverse harem mfmmm spicy possessive mafia gang vipers little bird standalone" }
 ];
 function coverFor(b){ if(b.standalone) return (window.COVERS && window.COVERS[b.id]) || ""; return (window.COVERS && window.COVERS[b.n]) || window.COVER_DATA || ""; }
@@ -409,7 +409,7 @@ CATALOG.filter(b=>b.standalone).forEach(b=>{
   standaloneBox.appendChild(btn);
 });
 $("series-back").onclick = ()=>show("library");
-$("book-back").onclick = ()=>show("series");
+$("book-back").onclick = ()=>show(currentBook.standalone ? "library" : "series");
 $("book-cover").src = window.COVER_DATA || "";
 
 /* ---------- player: the book lives in the app, chapter by chapter ---------- */
@@ -496,6 +496,80 @@ const BOOK_CHAPTERS = {
   ["Chapter 30",149.4,"audio/fae-princes/ch30.mp3"], ["Chapter 31",332.2,"audio/fae-princes/ch31.mp3"],
   ["Chapter 32",379.6,"audio/fae-princes/ch32.mp3"], ["Chapter 33",247.1,"audio/fae-princes/ch33.mp3"],
   ["Chapter 34",385.6,"audio/fae-princes/ch34.mp3"], ["Epilogue",236.1,"audio/fae-princes/epilogue.mp3"]
+  ],
+  "den-of-vipers": [
+  ["Chapter 1",525.5,"audio/den-of-vipers/ch01.mp3"],
+  ["Chapter 2",563.6,"audio/den-of-vipers/ch02.mp3"],
+  ["Chapter 3",458.6,"audio/den-of-vipers/ch03.mp3"],
+  ["Chapter 4",427.4,"audio/den-of-vipers/ch04.mp3"],
+  ["Chapter 5",611.3,"audio/den-of-vipers/ch05.mp3"],
+  ["Chapter 6",530.8,"audio/den-of-vipers/ch06.mp3"],
+  ["Chapter 7",437.7,"audio/den-of-vipers/ch07.mp3"],
+  ["Chapter 8",770.9,"audio/den-of-vipers/ch08.mp3"],
+  ["Chapter 9",458.2,"audio/den-of-vipers/ch09.mp3"],
+  ["Chapter 10",775.1,"audio/den-of-vipers/ch10.mp3"],
+  ["Chapter 11",722.3,"audio/den-of-vipers/ch11.mp3"],
+  ["Chapter 12",680.6,"audio/den-of-vipers/ch12.mp3"],
+  ["Chapter 13",1293.5,"audio/den-of-vipers/ch13.mp3"],
+  ["Chapter 14",1773.9,"audio/den-of-vipers/ch14.mp3"],
+  ["Chapter 15",1241.6,"audio/den-of-vipers/ch15.mp3"],
+  ["Chapter 16",917.0,"audio/den-of-vipers/ch16.mp3"],
+  ["Chapter 17",1538.8,"audio/den-of-vipers/ch17.mp3"],
+  ["Chapter 18",1543.5,"audio/den-of-vipers/ch18.mp3"],
+  ["Chapter 19",1911.5,"audio/den-of-vipers/ch19.mp3"],
+  ["Chapter 20",1106.8,"audio/den-of-vipers/ch20.mp3"],
+  ["Chapter 21",963.1,"audio/den-of-vipers/ch21.mp3"],
+  ["Chapter 22",1258.2,"audio/den-of-vipers/ch22.mp3"],
+  ["Chapter 23",481.4,"audio/den-of-vipers/ch23.mp3"],
+  ["Chapter 24",1925.6,"audio/den-of-vipers/ch24.mp3"],
+  ["Chapter 25",1332.0,"audio/den-of-vipers/ch25.mp3"],
+  ["Chapter 26",1832.9,"audio/den-of-vipers/ch26.mp3"],
+  ["Chapter 27",1213.5,"audio/den-of-vipers/ch27.mp3"],
+  ["Chapter 28",2955.5,"audio/den-of-vipers/ch28.mp3"],
+  ["Chapter 29",2000.6,"audio/den-of-vipers/ch29.mp3"],
+  ["Chapter 30",1627.2,"audio/den-of-vipers/ch30.mp3"],
+  ["Chapter 31",1735.7,"audio/den-of-vipers/ch31.mp3"],
+  ["Chapter 32",1170.3,"audio/den-of-vipers/ch32.mp3"],
+  ["Chapter 33",1454.9,"audio/den-of-vipers/ch33.mp3"],
+  ["Chapter 34",3211.9,"audio/den-of-vipers/ch34.mp3"],
+  ["Chapter 35",1319.5,"audio/den-of-vipers/ch35.mp3"],
+  ["Chapter 36",1074.6,"audio/den-of-vipers/ch36.mp3"],
+  ["Chapter 37",694.8,"audio/den-of-vipers/ch37.mp3"],
+  ["Chapter 38",1378.1,"audio/den-of-vipers/ch38.mp3"],
+  ["Chapter 39",1397.4,"audio/den-of-vipers/ch39.mp3"],
+  ["Chapter 40",580.0,"audio/den-of-vipers/ch40.mp3"],
+  ["Chapter 41",1151.6,"audio/den-of-vipers/ch41.mp3"],
+  ["Chapter 42",741.1,"audio/den-of-vipers/ch42.mp3"],
+  ["Chapter 43",827.9,"audio/den-of-vipers/ch43.mp3"],
+  ["Chapter 44",645.1,"audio/den-of-vipers/ch44.mp3"],
+  ["Chapter 45",707.1,"audio/den-of-vipers/ch45.mp3"],
+  ["Chapter 46",569.0,"audio/den-of-vipers/ch46.mp3"],
+  ["Chapter 47",422.6,"audio/den-of-vipers/ch47.mp3"],
+  ["Chapter 48",1553.3,"audio/den-of-vipers/ch48.mp3"],
+  ["Chapter 49",1039.1,"audio/den-of-vipers/ch49.mp3"],
+  ["Chapter 50",569.0,"audio/den-of-vipers/ch50.mp3"],
+  ["Chapter 51",782.1,"audio/den-of-vipers/ch51.mp3"],
+  ["Chapter 52",1230.7,"audio/den-of-vipers/ch52.mp3"],
+  ["Chapter 53",459.6,"audio/den-of-vipers/ch53.mp3"],
+  ["Chapter 54",1013.4,"audio/den-of-vipers/ch54.mp3"],
+  ["Chapter 55",691.2,"audio/den-of-vipers/ch55.mp3"],
+  ["Chapter 56",516.4,"audio/den-of-vipers/ch56.mp3"],
+  ["Chapter 57",574.8,"audio/den-of-vipers/ch57.mp3"],
+  ["Chapter 58",583.9,"audio/den-of-vipers/ch58.mp3"],
+  ["Chapter 59",1459.5,"audio/den-of-vipers/ch59.mp3"],
+  ["Chapter 60",596.9,"audio/den-of-vipers/ch60.mp3"],
+  ["Chapter 61",386.1,"audio/den-of-vipers/ch61.mp3"],
+  ["Chapter 62",1596.7,"audio/den-of-vipers/ch62.mp3"],
+  ["Chapter 63",522.4,"audio/den-of-vipers/ch63.mp3"],
+  ["Chapter 64",736.9,"audio/den-of-vipers/ch64.mp3"],
+  ["Chapter 65",1527.1,"audio/den-of-vipers/ch65.mp3"],
+  ["Chapter 66",911.2,"audio/den-of-vipers/ch66.mp3"],
+  ["Chapter 67",923.2,"audio/den-of-vipers/ch67.mp3"],
+  ["Chapter 68",981.1,"audio/den-of-vipers/ch68.mp3"],
+  ["Chapter 69",756.9,"audio/den-of-vipers/ch69.mp3"],
+  ["Chapter 70",385.1,"audio/den-of-vipers/ch70.mp3"],
+  ["Epilogue",484.0,"audio/den-of-vipers/epilogue.mp3"],
+  ["Bonus Scenes",2970.4,"audio/den-of-vipers/bonus.mp3"]
   ]
 };
 /* per-book player state: swapped by setBookChapters() whenever a book opens */
