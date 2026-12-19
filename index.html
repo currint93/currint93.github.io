@@ -79,7 +79,6 @@
   .chapters button.cur{ color:var(--red); }
   .chapters .d{ color:var(--muted); font-size:14px; }
   .chapters button.cur .d{ color:var(--red); }
-  .profilerow{ display:flex; align-items:center; gap:10px; margin:16px 2px 0; color:var(--muted); font-size:15px; }
   #profile-overlay{ position:fixed; inset:0; background:rgba(0,0,0,.65); display:flex; align-items:center; justify-content:center; z-index:20; padding:20px; }
   #profile-card{ background:var(--card); border:1px solid var(--line); border-radius:18px; padding:20px; width:100%; max-width:380px; }
   #profile-list button{ display:flex; justify-content:space-between; width:100%; background:var(--card2); border:1px solid var(--line); color:var(--text); font-family:inherit; font-size:17px; padding:13px 16px; border-radius:12px; margin-bottom:10px; cursor:pointer; }
@@ -88,6 +87,21 @@
   .profile-add input{ flex:1; min-width:0; background:var(--card2); border:1px solid var(--line); border-radius:999px; padding:11px 16px; color:var(--text); font-size:16px; font-family:inherit; outline:none; }
   .profile-add button{ background:var(--red); color:#fff; border:none; border-radius:999px; padding:11px 20px; font-family:inherit; font-size:16px; cursor:pointer; }
   #sync-box input{ width:100%; background:var(--card2); border:1px solid var(--line); border-radius:999px; padding:11px 16px; color:var(--text); font-size:16px; font-family:inherit; outline:none; margin-bottom:8px; }
+  #onboard-overlay{ position:fixed; inset:0; background:rgba(0,0,0,.65); display:flex; align-items:center; justify-content:center; z-index:40; padding:20px; }
+  #onboard-card{ background:var(--card); border:1px solid var(--line); border-radius:18px; padding:22px; width:100%; max-width:380px; text-align:center; }
+  #onboard-card .t{ font-size:24px; line-height:1.25; }
+  #onboard-card .d{ color:var(--muted); font-size:15px; line-height:1.55; margin-top:8px; }
+  #onboard-name{ width:100%; background:var(--card2); border:1px solid var(--line); border-radius:999px; padding:12px 16px; color:var(--text); font-size:17px; font-family:inherit; outline:none; margin-top:16px; text-align:center; }
+  #onboard-card .row{ display:flex; gap:10px; margin-top:16px; }
+  #onboard-card .primary{ flex:1; font-family:inherit; font-size:16px; font-weight:bold; color:#fff; background:var(--red); border:none; border-radius:999px; padding:12px 16px; cursor:pointer; }
+  #onboard-card .ghost{ font-family:inherit; font-size:15px; color:var(--muted); background:var(--card2); border:1px solid var(--line); border-radius:999px; padding:12px 16px; cursor:pointer; }
+  #onboard-skip{ background:none; border:none; color:var(--muted); font-family:inherit; font-size:14px; margin-top:14px; cursor:pointer; text-decoration:underline; }
+  #name-account-link{ background:none; border:none; color:var(--muted); font-family:inherit; font-size:13.5px; cursor:pointer; text-decoration:underline; padding:8px; }
+  .ep-person{ background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px 16px; margin-bottom:12px; }
+  .ep-name{ font-size:19px; color:var(--red); }
+  .ep-row{ color:var(--muted); font-size:14.5px; line-height:1.6; margin-top:4px; }
+  .ep-bar{ height:6px; background:var(--card2); border:1px solid var(--line); border-radius:999px; margin-top:6px; overflow:hidden; }
+  .ep-fill{ height:100%; background:var(--red); border-radius:999px; }
   .lp-head{ display:flex; gap:16px; align-items:center; background:var(--card); border:1px solid var(--line); border-radius:18px; padding:16px; margin-top:6px; width:100%; text-align:left; color:var(--text); font-family:inherit; cursor:pointer; }
   .lp-head img{ width:92px; height:138px; object-fit:cover; border-radius:10px; flex:0 0 auto; background:#000; box-shadow:0 8px 24px rgba(0,0,0,.5); }
   .lp-head .t{ font-size:23px; line-height:1.2; }
@@ -127,11 +141,11 @@
     <p class="hint" id="search-hint">Your finished immersive audiobooks live here.<br>Search a title, an author, a trope, a kink &mdash; anything.</p>
     <div id="last-played"></div>
     <div id="results"></div>
+    <p style="text-align:center;margin-top:30px"><button id="name-account-link">Name &amp; account</button></p>
   </section>
 
   <!-- LIBRARY -->
   <section class="view" id="view-library">
-    <div class="profilerow"><button class="chip on profile-btn"></button></div>
     <div class="chips">
       <button class="chip on" data-f="all">All</button>
       <button class="chip" data-f="series">Series</button>
@@ -170,7 +184,6 @@
       <h2 id="book-title">The Never King</h2>
       <div class="a" id="book-author">Nikki St. Crowe</div>
       <div class="s" id="book-sub">Vicious Lost Boys &middot; Book 1 &middot; 4 hrs 47 mins</div>
-      <div style="margin-top:12px"><button class="chip on profile-btn"></button></div>
     </div>
     <div class="player" id="player">
       <div class="now" id="now-label">Chapter 1 &middot; The Never King</div>
@@ -195,16 +208,24 @@
     </div>
     <div class="chapters" id="chapter-list"></div>
   </section>
+
+  <!-- LISTENERS (owner view; tab only appears when other listeners'
+       rows come back — read-only, nothing here can play or move a place) -->
+  <section class="view" id="view-listeners">
+    <div class="section-title">Listeners</div>
+    <p class="hint" style="text-align:left;margin-top:0">Where everybody is in their books. Just for looking — nothing here can play from or change anybody's place.</p>
+    <div id="listeners-list" style="margin-top:14px"></div>
+  </section>
 </main>
 <div id="profile-overlay" style="display:none">
   <div id="profile-card">
-    <div class="section-title" style="margin-top:0">Who's listening?</div>
-    <div id="profile-list"></div>
+    <div class="section-title" style="margin-top:0">Your name</div>
+    <p class="hint" id="own-name" style="text-align:left;margin-top:0"></p>
     <div class="profile-add">
-      <input id="profile-name" type="text" placeholder="Add a person&hellip;" autocomplete="off" maxlength="20">
-      <button id="profile-add-btn">Add</button>
+      <input id="profile-name" type="text" placeholder="Change your name&hellip;" autocomplete="off" maxlength="20">
+      <button id="profile-add-btn">Save</button>
     </div>
-    <p class="hint" style="text-align:left">Each person keeps their own place in every book, on this phone.</p>
+    <p class="hint" id="profile-msg" style="text-align:left">Your place is saved under your name in every book. Nobody can listen as anybody else.</p>
     <div id="sync-box" style="display:none">
       <div class="section-title" style="font-size:16px;margin:16px 0 8px">Sync across phones</div>
       <div id="sync-signedout">
@@ -220,6 +241,31 @@
         <button id="sync-signout-btn" class="chip">Sign out</button>
       </div>
       <p class="hint" id="sync-msg" style="text-align:left"></p>
+    </div>
+  </div>
+</div>
+<div id="onboard-overlay" style="display:none">
+  <div id="onboard-card">
+    <div id="onboard-wait">
+      <div class="t">Tiff's Audiobooks</div>
+      <div class="d">Pretty outside &middot; Dangerous inside</div>
+    </div>
+    <div id="onboard-install" style="display:none">
+      <div class="t">Install Tiff's Audiobooks?</div>
+      <div class="d">Put it on your home screen like a real app — your place saves, and it keeps playing with the screen off.</div>
+      <div class="row">
+        <button id="onboard-install-btn" class="primary">Install</button>
+        <button id="onboard-install-skip" class="ghost">Not now</button>
+      </div>
+    </div>
+    <div id="onboard-name-step" style="display:none">
+      <div class="t">What's your name?</div>
+      <div class="d">Your place in every book is saved under your name, so you always pick up right where you left off.</div>
+      <input id="onboard-name" type="text" placeholder="Your name" autocomplete="name" maxlength="20">
+      <div class="row">
+        <button id="onboard-continue" class="primary">Continue</button>
+      </div>
+      <button id="onboard-skip">Skip for now</button>
     </div>
   </div>
 </div>
@@ -240,6 +286,7 @@
 <nav>
   <button id="tab-search" class="on">Search</button>
   <button id="tab-library">My Audiobooks</button>
+  <button id="tab-listeners" style="display:none">Listeners</button>
 </nav>
 <audio id="audio" preload="auto"></audio>
 <audio id="audio-b" preload="auto"></audio>
@@ -249,7 +296,7 @@
 /* Bump on EVERY deploy (date.counter, always increasing): the app checks
    for a newer version when opened/woken and reloads itself while paused,
    so Tiffany never keeps listening on stale code after a fix ships. */
-const APP_VERSION = "2026-12-18.2";
+const APP_VERSION = "2026-12-18.3";
 const $ = id => document.getElementById(id);
 let appReady = false; /* set once the player state exists (end of script) */
 /* diagnostic line: which build is actually running, and in what container
@@ -273,10 +320,12 @@ function show(name){
   if(name === "search") paintLastPlayed();
   $("tab-search").classList.toggle("on", name==="search");
   $("tab-library").classList.toggle("on", name==="library" || name==="series" || name==="book");
+  $("tab-listeners").classList.toggle("on", name==="listeners");
   window.scrollTo(0,0);
 }
 $("tab-search").onclick = ()=>show("search");
 $("tab-library").onclick = ()=>show("library");
+$("tab-listeners").onclick = ()=>{ show("listeners"); loadEverybodyPlaces(); };
 
 /* ---------- catalog & search ---------- */
 const CATALOG = [
@@ -385,26 +434,26 @@ const BOOK_CHAPTERS = {
   ["Epilogue",144.8,"audio/epilogue.mp3"]
   ],
   "dark-one": [
-  ["Chapter 1",254.6,"audio/dark-one/ch01.mp3"],["Chapter 2",375.7,"audio/dark-one/ch02.mp3"],
-  ["Chapter 3",818.7,"audio/dark-one/ch03.mp3"],["Chapter 4",476.2,"audio/dark-one/ch04.mp3"],
-  ["Chapter 5",1085.6,"audio/dark-one/ch05.mp3"],["Chapter 6",710.8,"audio/dark-one/ch06.mp3"],
-  ["Chapter 7",400.2,"audio/dark-one/ch07.mp3"],["Chapter 8",1248.8,"audio/dark-one/ch08.mp3"],
-  ["Chapter 9",650.9,"audio/dark-one/ch09.mp3"],["Chapter 10",291.5,"audio/dark-one/ch10.mp3"],
-  ["Chapter 11",860.9,"audio/dark-one/ch11.mp3"],["Chapter 12",455.0,"audio/dark-one/ch12.mp3"],
-  ["Chapter 13",403.2,"audio/dark-one/ch13.mp3"],["Chapter 14",715.3,"audio/dark-one/ch14.mp3"],
-  ["Chapter 15",1597.7,"audio/dark-one/ch15.mp3"],["Chapter 16",627.6,"audio/dark-one/ch16.mp3"],
-  ["Chapter 17",327.5,"audio/dark-one/ch17.mp3"],["Chapter 18",835.8,"audio/dark-one/ch18.mp3"],
-  ["Chapter 19",265.5,"audio/dark-one/ch19.mp3"],["Chapter 20",733.2,"audio/dark-one/ch20.mp3"],
-  ["Chapter 21",737.4,"audio/dark-one/ch21.mp3"],["Chapter 22",165.8,"audio/dark-one/ch22.mp3"],
-  ["Chapter 23",316.1,"audio/dark-one/ch23.mp3"],["Chapter 24",1058.7,"audio/dark-one/ch24.mp3"],
-  ["Chapter 25",980.2,"audio/dark-one/ch25.mp3"],["Chapter 26",122.1,"audio/dark-one/ch26.mp3"],
-  ["Chapter 27",297.1,"audio/dark-one/ch27.mp3"],["Chapter 28",398.1,"audio/dark-one/ch28.mp3"],
-  ["Chapter 29",302.0,"audio/dark-one/ch29.mp3"],["Chapter 30",523.6,"audio/dark-one/ch30.mp3"],
-  ["Chapter 31",199.9,"audio/dark-one/ch31.mp3"],["Chapter 32",396.5,"audio/dark-one/ch32.mp3"],
-  ["Chapter 33",744.3,"audio/dark-one/ch33.mp3"],["Chapter 34",242.2,"audio/dark-one/ch34.mp3"],
-  ["Chapter 35",242.2,"audio/dark-one/ch35.mp3"],["Chapter 36",412.9,"audio/dark-one/ch36.mp3"],
-  ["Chapter 37",158.0,"audio/dark-one/ch37.mp3"],["Chapter 38",294.8,"audio/dark-one/ch38.mp3"],
-  ["Chapter 39",203.7,"audio/dark-one/ch39.mp3"]
+  ["Chapter 1",256.4,"audio/dark-one/ch01.mp3"],["Chapter 2",376.6,"audio/dark-one/ch02.mp3"],
+  ["Chapter 3",825.8,"audio/dark-one/ch03.mp3"],["Chapter 4",478.4,"audio/dark-one/ch04.mp3"],
+  ["Chapter 5",1104.3,"audio/dark-one/ch05.mp3"],["Chapter 6",721.1,"audio/dark-one/ch06.mp3"],
+  ["Chapter 7",409.5,"audio/dark-one/ch07.mp3"],["Chapter 8",1280.5,"audio/dark-one/ch08.mp3"],
+  ["Chapter 9",657.5,"audio/dark-one/ch09.mp3"],["Chapter 10",295.1,"audio/dark-one/ch10.mp3"],
+  ["Chapter 11",897.6,"audio/dark-one/ch11.mp3"],["Chapter 12",476.1,"audio/dark-one/ch12.mp3"],
+  ["Chapter 13",426.2,"audio/dark-one/ch13.mp3"],["Chapter 14",752.7,"audio/dark-one/ch14.mp3"],
+  ["Chapter 15",1650.9,"audio/dark-one/ch15.mp3"],["Chapter 16",659.6,"audio/dark-one/ch16.mp3"],
+  ["Chapter 17",329.3,"audio/dark-one/ch17.mp3"],["Chapter 18",841.2,"audio/dark-one/ch18.mp3"],
+  ["Chapter 19",267.1,"audio/dark-one/ch19.mp3"],["Chapter 20",736.4,"audio/dark-one/ch20.mp3"],
+  ["Chapter 21",737.5,"audio/dark-one/ch21.mp3"],["Chapter 22",166.4,"audio/dark-one/ch22.mp3"],
+  ["Chapter 23",316.5,"audio/dark-one/ch23.mp3"],["Chapter 24",1060.4,"audio/dark-one/ch24.mp3"],
+  ["Chapter 25",986.9,"audio/dark-one/ch25.mp3"],["Chapter 26",122.5,"audio/dark-one/ch26.mp3"],
+  ["Chapter 27",299.3,"audio/dark-one/ch27.mp3"],["Chapter 28",399.4,"audio/dark-one/ch28.mp3"],
+  ["Chapter 29",308.6,"audio/dark-one/ch29.mp3"],["Chapter 30",525.1,"audio/dark-one/ch30.mp3"],
+  ["Chapter 31",200.5,"audio/dark-one/ch31.mp3"],["Chapter 32",397.6,"audio/dark-one/ch32.mp3"],
+  ["Chapter 33",748.8,"audio/dark-one/ch33.mp3"],["Chapter 34",245.3,"audio/dark-one/ch34.mp3"],
+  ["Chapter 35",248.9,"audio/dark-one/ch35.mp3"],["Chapter 36",426.8,"audio/dark-one/ch36.mp3"],
+  ["Chapter 37",158.0,"audio/dark-one/ch37.mp3"],["Chapter 38",300.5,"audio/dark-one/ch38.mp3"],
+  ["Chapter 39",204.8,"audio/dark-one/ch39.mp3"]
   ],
   "their-vicious-darling": [
   ["Prologue",1151.4,"audio/their-vicious-darling/prologue.mp3"],["Chapter 1",672.3,"audio/their-vicious-darling/ch01.mp3"],
@@ -487,54 +536,168 @@ function persistProfiles(){
   }catch(e){}
 }
 function paintProfile(){
-  document.querySelectorAll(".profile-btn").forEach(b=>{
-    b.textContent = "Listening as " + currentProfile + " ▾";
-  });
   if(typeof paintFlags === "function") paintFlags();
   paintLastPlayed();
 }
-function renderProfileList(){
-  const box = $("profile-list");
-  box.innerHTML = "";
-  profiles.forEach(name=>{
-    const b = document.createElement("button");
-    if(name === currentProfile) b.className = "cur";
-    b.textContent = name + (name === currentProfile ? "  ✓" : "");
-    b.onclick = ()=>{ switchProfile(name); };
-    box.appendChild(b);
-  });
+/* Locked to your own name (Tiffany, Dec 18, 2026): nobody can switch
+   into or listen as another person and mess up their place. The card
+   shows your own name and lets you change YOUR name only; renaming
+   carries your places/speeds/last-played to the new name. Taking a
+   name that already belongs to someone else on this phone is refused. */
+function renderOwnName(){
+  $("own-name").textContent = currentProfile;
 }
-function openProfiles(){ renderProfileList(); $("profile-overlay").style.display = "flex"; }
+function openProfiles(){ renderOwnName(); $("profile-overlay").style.display = "flex"; }
 function closeProfiles(){ $("profile-overlay").style.display = "none"; }
-document.querySelectorAll(".profile-btn").forEach(b=>{ b.onclick = openProfiles; });
+$("name-account-link").onclick = openProfiles;
 $("profile-overlay").onclick = e=>{ if(e.target === $("profile-overlay")) closeProfiles(); };
-function switchProfile(name){
-  if(name === currentProfile){ closeProfiles(); return; }
-  savePos(); /* keep the outgoing person's place before switching */
-  wantPlay = false; pendingAutoplay = false;
-  audio.pause();
-  currentProfile = name;
-  persistProfiles();
-  paintProfile();
-  applySpeed();
-  restorePos(); /* incoming person's place in this book, paused */
-  paintPlay();
-  closeProfiles();
-}
-function addProfile(){
+function renameOwnProfile(){
   const input = $("profile-name");
   const name = (input.value || "").trim().slice(0, 20);
   if(!name) return;
-  input.value = "";
   const existing = profiles.find(p=>p.toLowerCase() === name.toLowerCase());
-  if(existing){ switchProfile(existing); return; }
-  profiles.push(name);
+  if(existing && existing !== currentProfile){
+    $("profile-msg").textContent = "That name is already somebody else's on this phone — pick your own.";
+    return;
+  }
+  input.value = "";
+  if(name === currentProfile){ closeProfiles(); return; }
+  savePos();
+  const old = currentProfile;
+  CATALOG.forEach(b=>{
+    ["nk2-pos-", "nk2-speed-"].forEach(prefix=>{
+      try{
+        const v = localStorage.getItem(prefix + old + "-" + b.id);
+        if(v !== null){ localStorage.setItem(prefix + name + "-" + b.id, v); localStorage.removeItem(prefix + old + "-" + b.id); }
+      }catch(e){}
+    });
+  });
+  try{
+    const lp = localStorage.getItem("nk2-lastplayed-" + old);
+    if(lp !== null){ localStorage.setItem("nk2-lastplayed-" + name, lp); localStorage.removeItem("nk2-lastplayed-" + old); }
+  }catch(e){}
+  const i = profiles.indexOf(old);
+  if(i >= 0) profiles[i] = name; else profiles.push(name);
+  currentProfile = name;
   persistProfiles();
-  switchProfile(name);
+  paintProfile();
+  renderOwnName();
+  closeProfiles();
 }
-$("profile-add-btn").onclick = addProfile;
-$("profile-name").addEventListener("keydown", e=>{ if(e.key === "Enter") addProfile(); });
+$("profile-add-btn").onclick = renameOwnProfile;
+$("profile-name").addEventListener("keydown", e=>{ if(e.key === "Enter") renameOwnProfile(); });
 paintProfile();
+
+/* ---------- first-open onboarding (Dec 18, 2026, Tiffany's words) ----------
+   Fresh device only: offer install (only when the browser gives a real
+   install prompt), then ask their name — the name is their listener
+   profile across the whole app, place saved under it in every book.
+   Existing users (any stored profile, place, or sync session) never
+   see it; the gate is stored state, not just the onboarded flag. */
+(function(){
+  try{
+    if(localStorage.getItem("nk2-onboarded")) return;
+    /* already named or signed in before: never prompt. Saved places
+       alone do NOT block it — people Tiffany sent the link to earlier
+       listened under the default profile and should still get the name
+       ask; their progress migrates to their name in finish() below. */
+    let existing = !!(localStorage.getItem("nk2-profiles") || localStorage.getItem("nk2-profile"));
+    for(let i = 0; i < localStorage.length && !existing; i++){
+      const k = localStorage.key(i) || "";
+      if(/^sb-.*-auth-token$/.test(k)) existing = true;
+    }
+    if(existing){
+      try{ localStorage.setItem("nk2-onboarded", "existing"); }catch(e){}
+      return;
+    }
+    const overlay = $("onboard-overlay");
+    if(!overlay) return;
+    const standalone = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches)
+      || window.navigator.standalone === true;
+    let deferredPrompt = null, step = "wait", decided = false;
+    function showStep(s){
+      step = s;
+      $("onboard-wait").style.display = s === "wait" ? "block" : "none";
+      $("onboard-install").style.display = s === "install" ? "block" : "none";
+      $("onboard-name-step").style.display = s === "name" ? "block" : "none";
+      if(s === "name"){ const inp = $("onboard-name"); if(inp) inp.focus(); }
+    }
+    function finish(name){
+      try{ localStorage.setItem("nk2-onboarded", "1"); }catch(e){}
+      overlay.style.display = "none";
+      const banner = $("install-banner");
+      if(banner && localStorage.getItem("nk2-install-dismissed")) banner.style.display = "none";
+      if(name){
+        const existingName = profiles.find(p=>p.toLowerCase() === name.toLowerCase());
+        if(existingName) currentProfile = existingName;
+        else { profiles.push(name); currentProfile = name; }
+        /* migration: progress saved under the default profile before
+           they ever gave a name carries over to their name (copied,
+           never moved, and only where the new name has nothing yet) */
+        if(currentProfile.toLowerCase() !== "tiffany"){
+          try{
+            const keys = [];
+            for(let i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i));
+            keys.forEach(k=>{
+              if(!k) return;
+              let target = null;
+              if(k.indexOf("nk2-pos-Tiffany-") === 0)
+                target = "nk2-pos-" + currentProfile + "-" + k.slice("nk2-pos-Tiffany-".length);
+              else if(k.indexOf("nk2-speed-Tiffany-") === 0)
+                target = "nk2-speed-" + currentProfile + "-" + k.slice("nk2-speed-Tiffany-".length);
+              else if(k === "nk2-lastplayed-Tiffany")
+                target = "nk2-lastplayed-" + currentProfile;
+              if(target && !localStorage.getItem(target))
+                localStorage.setItem(target, localStorage.getItem(k));
+            });
+          }catch(e){}
+        }
+        persistProfiles();
+        paintProfile();
+        if(typeof applySpeed === "function") applySpeed();
+        if(appReady && typeof restorePos === "function") restorePos();
+        if(typeof paintPlay === "function") paintPlay();
+      }
+    }
+    overlay.style.display = "flex";
+    const banner = $("install-banner");
+    if(banner) banner.style.display = "none"; /* the onboarding card replaces it */
+    function decide(){
+      if(decided) return;
+      decided = true;
+      if(deferredPrompt && !standalone) showStep("install");
+      else showStep("name");
+    }
+    window.addEventListener("beforeinstallprompt", e=>{
+      e.preventDefault();
+      deferredPrompt = e;
+      if(step === "wait") decide();
+    });
+    setTimeout(decide, 1200); /* give the browser a beat to offer install */
+    $("onboard-install-btn").onclick = ()=>{
+      const p = deferredPrompt; deferredPrompt = null;
+      if(!p){ showStep("name"); return; }
+      p.prompt();
+      p.userChoice.then(choice=>{
+        try{ localStorage.setItem("nk2-install-dismissed",
+          choice && choice.outcome === "accepted" ? "installed" : "1"); }catch(e){}
+        showStep("name");
+      }).catch(()=>showStep("name"));
+    };
+    $("onboard-install-skip").onclick = ()=>{
+      try{ localStorage.setItem("nk2-install-dismissed", "1"); }catch(e){}
+      showStep("name");
+    };
+    function submitName(){
+      const name = ($("onboard-name").value || "").trim().slice(0, 20);
+      if(!name){ $("onboard-name").focus(); return; }
+      finish(name);
+    }
+    $("onboard-continue").onclick = submitName;
+    $("onboard-name").addEventListener("keydown", e=>{ if(e.key === "Enter") submitName(); });
+    $("onboard-skip").onclick = ()=>finish("");
+  }catch(e){}
+})();
 
 /* ---------- account sync across phones (Supabase) ----------
    Dormant until SYNC_CONFIG is filled in from Tiffany's Supabase project
@@ -579,16 +742,27 @@ function adoptSyncProfile(){
     savePos(); currentProfile = name; persistProfiles(); paintProfile(); applySpeed(); restorePos(); paintPlay();
   }
 }
+/* push with identity so rows are attributable in the owner's view;
+   if the display_name/email columns don't exist yet (owner SQL not run),
+   retry once with the original base fields so sync never breaks */
+function upsertPosition(row){
+  if(!sb || !syncUser) return;
+  const withIdentity = Object.assign({}, row,
+    { display_name: currentProfile, email: syncUser.email || null });
+  sb.from("positions").upsert(withIdentity).then(({error})=>{
+    if(error) sb.from("positions").upsert(row).then(()=>{}, ()=>{});
+  }, ()=>{ sb.from("positions").upsert(row).then(()=>{}, ()=>{}); });
+}
 function syncPush(force){
   if(!sb || !syncUser) return;
   const now = Date.now();
   if(!force && now - lastPush < 15000) return;
   lastPush = now;
-  sb.from("positions").upsert({
+  upsertPosition({
     user_id: syncUser.id, book_id: currentBook.id,
     chapter_idx: idx, t: audio.currentTime || 0,
     speed: SPEEDS[speedIdx], updated_at: new Date(now).toISOString()
-  }).then(()=>{}, ()=>{});
+  });
 }
 function syncPull(){
   if(!sb || !syncUser) return;
@@ -600,11 +774,11 @@ function syncPull(){
         try{
           const local = JSON.parse(localStorage.getItem("nk2-pos-" + currentProfile + "-" + bookId) || "null");
           if(local && typeof local.i === "number"){
-            sb.from("positions").upsert({
+            upsertPosition({
               user_id: syncUser.id, book_id: bookId, chapter_idx: local.i,
               t: local.t || 0, speed: null,
               updated_at: new Date(local.ts || Date.now()).toISOString()
-            }).then(()=>{}, ()=>{});
+            });
           }
         }catch(e){}
       });
@@ -641,17 +815,88 @@ function syncPull(){
     if(audio.paused && !wantPlay) paintLastPlayed();
   }, ()=>{});
 }
+/* ---------- everybody's places (owner view, Dec 18, 2026) ----------
+   Own "Listeners" bottom tab, READ-ONLY: no play, no resume, nothing
+   that can alter anybody's place — just who, which book, chapter and
+   time in, progress, and how recently they listened. Queries positions
+   with NO user filter; row-level security decides what comes back.
+   Ordinary listeners only ever receive their own rows, so the tab
+   never appears for them and nobody can see anybody else's places.
+   The owner account (granted by an RLS policy in Supabase, no email
+   hardcoded here) receives everybody's rows and the tab appears.
+   Only people who have signed in and synced a place have rows, so
+   someone who never signed in won't show here at all. */
+function escHtml(s){
+  return String(s == null ? "" : s).replace(/[&<>"']/g,
+    c=>({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+}
+function relTime(iso){
+  const then = Date.parse(iso) || 0;
+  if(!then) return "";
+  const mins = Math.floor((Date.now() - then) / 60000);
+  if(mins < 60) return "listening today";
+  const hrs = Math.floor(mins / 60);
+  if(hrs < 24) return "listening today";
+  const days = Math.floor(hrs / 24);
+  if(days === 1) return "last active yesterday";
+  return "last active " + days + " days ago";
+}
+function loadEverybodyPlaces(){
+  const tab = $("tab-listeners"), box = $("listeners-list");
+  if(!tab || !box) return;
+  if(!sb || !syncUser){ tab.style.display = "none"; box.innerHTML = ""; return; }
+  sb.from("positions").select("*").order("updated_at", { ascending: false }).then(({data, error})=>{
+    if(error || !data){ tab.style.display = "none"; box.innerHTML = ""; return; }
+    const others = data.filter(r=>r.user_id !== syncUser.id);
+    if(!others.length){ tab.style.display = "none"; box.innerHTML = ""; return; }
+    const groups = {}, order = [];
+    others.forEach(r=>{
+      if(!groups[r.user_id]){ groups[r.user_id] = []; order.push(r.user_id); }
+      groups[r.user_id].push(r);
+    });
+    let html = "";
+    order.forEach(uid=>{
+      const rows = groups[uid];
+      const name = rows[0].display_name || rows[0].email || String(uid).slice(0, 8);
+      html += '<div class="ep-person"><div class="ep-name">' + escHtml(name) + '</div>';
+      rows.forEach(r=>{
+        const book = CATALOG.find(b=>b.id === r.book_id);
+        const chapters = BOOK_CHAPTERS[r.book_id] || [];
+        const label = chapters[r.chapter_idx] ? chapters[r.chapter_idx][0]
+          : "Chapter " + (r.chapter_idx + 1);
+        let pct = null;
+        if(chapters.length){
+          let total = 0, done = 0;
+          chapters.forEach((c, i)=>{ total += c[1]; if(i < r.chapter_idx) done += c[1]; });
+          if(total > 0) pct = Math.min(100, Math.round(100 * (done + (r.t || 0)) / total));
+        }
+        const notStarted = r.chapter_idx === 0 && (r.t || 0) < 5;
+        html += '<div class="ep-row">' + escHtml(book ? book.title : r.book_id) +
+          (notStarted ? ' &middot; hasn\'t started yet'
+            : ' &middot; ' + escHtml(label) + ' &middot; ' + fmt(r.t || 0) + ' in' +
+              (pct !== null ? ' &middot; ' + pct + '% through' : '')) +
+          (relTime(r.updated_at) ? ' &middot; ' + relTime(r.updated_at) : '') + '</div>' +
+          (pct !== null && !notStarted
+            ? '<div class="ep-bar"><div class="ep-fill" style="width:' + pct + '%"></div></div>' : '');
+      });
+      html += '</div>';
+    });
+    box.innerHTML = html;
+    tab.style.display = "block";
+  }, ()=>{ tab.style.display = "none"; box.innerHTML = ""; });
+}
 function startSyncClient(){
   sb = window.supabase.createClient(SYNC_CONFIG.url, SYNC_CONFIG.anonKey);
   sb.auth.getSession().then(({data})=>{
     syncUser = data.session ? data.session.user : null;
     paintSyncUI();
-    if(syncUser){ adoptSyncProfile(); syncPull(); }
+    if(syncUser){ adoptSyncProfile(); syncPull(); loadEverybodyPlaces(); }
   });
   sb.auth.onAuthStateChange((event, session)=>{
     syncUser = session ? session.user : null;
     paintSyncUI();
-    if(syncUser){ adoptSyncProfile(); syncPull(); }
+    if(syncUser){ adoptSyncProfile(); syncPull(); loadEverybodyPlaces(); }
+    else loadEverybodyPlaces();
   });
 }
 function initSync(){
