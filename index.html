@@ -296,7 +296,7 @@
 /* Bump on EVERY deploy (date.counter, always increasing): the app checks
    for a newer version when opened/woken and reloads itself while paused,
    so Tiffany never keeps listening on stale code after a fix ships. */
-const APP_VERSION = "2026-12-19.1";
+const APP_VERSION = "2026-12-19.2";
 const $ = id => document.getElementById(id);
 let appReady = false; /* set once the player state exists (end of script) */
 /* diagnostic line: which build is actually running, and in what container
@@ -915,14 +915,28 @@ function relTime(iso){
   if(days === 1) return "last active yesterday";
   return "last active " + days + " days ago";
 }
+function isOwnerAccount(){
+  return !!(syncUser && (syncUser.email || "").trim().toLowerCase() === "currint93@gmail.com");
+}
 function loadEverybodyPlaces(){
   const tab = $("tab-listeners"), box = $("listeners-list");
   if(!tab || !box) return;
   if(!sb || !syncUser){ tab.style.display = "none"; box.innerHTML = ""; return; }
+  /* Owner always gets the third tab once signed in, even before any
+     other listener has synced a place. */
+  if(isOwnerAccount()) tab.style.display = "block";
   sb.from("positions").select("*").order("updated_at", { ascending: false }).then(({data, error})=>{
-    if(error || !data){ tab.style.display = "none"; box.innerHTML = ""; return; }
+    if(error || !data){
+      if(isOwnerAccount()){ tab.style.display = "block";
+        box.innerHTML = '<p class="hint" style="text-align:left">Couldn\'t load listener places right now. Tap Listeners again in a bit.</p>'; }
+      else { tab.style.display = "none"; box.innerHTML = ""; }
+      return; }
     const others = data.filter(r=>r.user_id !== syncUser.id);
-    if(!others.length){ tab.style.display = "none"; box.innerHTML = ""; return; }
+    if(!others.length){
+      if(isOwnerAccount()){ tab.style.display = "block";
+        box.innerHTML = '<p class="hint" style="text-align:left">No other listeners yet. When somebody signs in and listens, where they are in their books will show up here.</p>'; }
+      else { tab.style.display = "none"; box.innerHTML = ""; }
+      return; }
     const groups = {}, order = [];
     others.forEach(r=>{
       if(!groups[r.user_id]){ groups[r.user_id] = []; order.push(r.user_id); }
@@ -957,7 +971,7 @@ function loadEverybodyPlaces(){
     });
     box.innerHTML = html;
     tab.style.display = "block";
-  }, ()=>{ tab.style.display = "none"; box.innerHTML = ""; });
+  }, ()=>{ if(!isOwnerAccount()){ tab.style.display = "none"; box.innerHTML = ""; } });
 }
 function startSyncClient(){
   sb = window.supabase.createClient(SYNC_CONFIG.url, SYNC_CONFIG.anonKey);
@@ -1053,6 +1067,11 @@ function paintLastPlayed(){
   if(!appReady) return;
   const box = $("last-played");
   if(!box) return;
+  /* Continue-listening lives on Search only. Never swap the loaded book
+     from here while another screen (library/series/book) is showing:
+     openBook() -> syncPull() -> paintLastPlayed() used to flip the open
+     book page to the last-played book (Lost Boys tap landed on Den). */
+  if(!$("view-search").classList.contains("on")) return;
   const b = lastPlayedBook();
   if(!b){ box.innerHTML = ""; movePlayerHome(); return; }
   /* Load that book at this listener's saved spot, paused — unless it is
@@ -1066,9 +1085,6 @@ function paintLastPlayed(){
     restorePos();
     paintPlay();
   }
-  /* Only move the player into Search while Search is the screen showing;
-     on the book page it stays put. */
-  if(!$("view-search").classList.contains("on")) return;
   if(box.dataset.bookId === b.id && $("player").parentNode === box) return;
   box.dataset.bookId = b.id;
   const saved = savedPosFor(currentProfile, b.id);
