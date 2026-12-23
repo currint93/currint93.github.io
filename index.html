@@ -296,7 +296,7 @@
 /* Bump on EVERY deploy (date.counter, always increasing): the app checks
    for a newer version when opened/woken and reloads itself while paused,
    so Tiffany never keeps listening on stale code after a fix ships. */
-const APP_VERSION = "2026-12-19.4";
+const APP_VERSION = "2026-12-22.1";
 const $ = id => document.getElementById(id);
 let appReady = false; /* set once the player state exists (end of script) */
 /* diagnostic line: which build is actually running, and in what container
@@ -345,7 +345,7 @@ function resultCard(b){
   const btn = document.createElement("button");
   btn.className = "card";
   btn.innerHTML = '<img alt=""><div class="meta"><div class="t"></div><div class="a"></div>' +
-    (b.ready ? '<span class="badge">Ready</span>' : '<span class="badge soon">Not built yet</span>') + '</div>';
+    (b.ready ? '<span class="badge" data-badge="' + b.id + '">Ready</span>' : '<span class="badge soon">Not built yet</span>') + '</div>';
   btn.querySelector("img").src = coverFor(b);
   /* a book with no cover art yet (e.g. Den of Vipers, not built yet) gets
      a text-only card, never a broken-image icon */
@@ -386,7 +386,7 @@ CATALOG.filter(b=>!b.standalone).forEach(b=>{
   const btn = document.createElement("button");
   btn.className = "card";
   btn.innerHTML = '<img alt=""><div class="meta"><div class="t"></div><div class="a"></div>' +
-    (b.ready ? '<span class="badge">Ready</span>' : '<span class="badge soon">Not built yet</span>') + '</div>';
+    (b.ready ? '<span class="badge" data-badge="' + b.id + '">Ready</span>' : '<span class="badge soon">Not built yet</span>') + '</div>';
   btn.querySelector("img").src = coverFor(b);
   btn.querySelector(".t").textContent = b.title;
   btn.querySelector(".a").textContent = "Book " + b.n + " · " + b.author;
@@ -400,7 +400,7 @@ CATALOG.filter(b=>b.standalone).forEach(b=>{
   const btn = document.createElement("button");
   btn.className = "card";
   btn.innerHTML = '<img alt=""><div class="meta"><div class="t"></div><div class="a"></div>' +
-    (b.ready ? '<span class="badge">Ready</span>' : '<span class="badge soon">Not built yet</span>') + '</div>';
+    (b.ready ? '<span class="badge" data-badge="' + b.id + '">Ready</span>' : '<span class="badge soon">Not built yet</span>') + '</div>';
   btn.querySelector("img").src = coverFor(b);
   if(!coverFor(b)) btn.querySelector("img").style.display = "none";
   btn.querySelector(".t").textContent = b.title;
@@ -822,10 +822,10 @@ function adoptSyncProfile(){
   const name = syncName(syncUser);
   const existing = profiles.find(p=>p.toLowerCase() === name.toLowerCase());
   if(existing){
-    if(currentProfile !== existing){ savePos(); currentProfile = existing; persistProfiles(); paintProfile(); applySpeed(); restorePos(); paintPlay(); }
+    if(currentProfile !== existing){ savePos(); currentProfile = existing; persistProfiles(); paintProfile(); applySpeed(); restorePos(); paintPlay(); paintBadges(); }
   } else {
     profiles.push(name);
-    savePos(); currentProfile = name; persistProfiles(); paintProfile(); applySpeed(); restorePos(); paintPlay();
+    savePos(); currentProfile = name; persistProfiles(); paintProfile(); applySpeed(); restorePos(); paintPlay(); paintBadges();
   }
 }
 /* push with identity so rows are attributable in the owner's view;
@@ -897,7 +897,7 @@ function syncPull(){
     /* never reload a place under playback she wants running: audio.paused
        is also true in the gap at a chapter boundary / a system pause, and
        restoring then would strand her paused (Ch. 35, Dec 15) */
-    if(currentChanged && audio.paused && !wantPlay){ applySpeed(); restorePos(); paintPlay(); }
+    if(currentChanged && audio.paused && !wantPlay){ applySpeed(); restorePos(); paintPlay(); paintBadges(); }
     if(audio.paused && !wantPlay) paintLastPlayed();
   }, ()=>{});
 }
@@ -1050,6 +1050,35 @@ function savedPosFor(profile, bookId){
       saved = JSON.parse(localStorage.getItem("nk2-pos") || "null");
     return (saved && typeof saved.i === "number") ? saved : null;
   }catch(e){ return null; }
+}
+/* ---------- completed badge (Dec 22, 2026, Tiffany's ask) ----------
+   A book she has listened all the way through says "Completed" instead
+   of "Ready" forever after, per listener profile. Set the moment the
+   last chapter ends; also inferred once from a saved place sitting at
+   the end of the last chapter, so books finished before this existed
+   count too. Re-listening never un-completes it. */
+function doneKey(bookId){ return "nk2-done-" + currentProfile + "-" + bookId; }
+function isCompleted(b){
+  try{
+    if(localStorage.getItem(doneKey(b.id))) return true;
+    const chs = BOOK_CHAPTERS[b.id];
+    const saved = savedPosFor(currentProfile, b.id);
+    if(chs && saved && saved.i >= chs.length - 1 && (saved.t || 0) >= chs[chs.length-1][1] - 20){
+      localStorage.setItem(doneKey(b.id), "1");
+      return true;
+    }
+  }catch(e){}
+  return false;
+}
+function markCompleted(){
+  try{ localStorage.setItem(doneKey(currentBook.id), "1"); }catch(e){}
+  paintBadges();
+}
+function paintBadges(){
+  document.querySelectorAll("[data-badge]").forEach(el=>{
+    const b = CATALOG.find(x=>x.id === el.dataset.badge);
+    if(b && b.ready) el.textContent = isCompleted(b) ? "Completed" : "Ready";
+  });
 }
 function lastPlayedBook(){
   let last = null;
@@ -1356,7 +1385,7 @@ function updTimes(){
   $("seek").value = d ? Math.round(curTime() / d * 1000) : 0;
 }
 onAudio("timeupdate", ()=>{ updTimes(); });
-onAudio("ended", ()=>{ if(idx < CHAPTERS.length-1) advanceToNext(); });
+onAudio("ended", ()=>{ if(idx < CHAPTERS.length-1) advanceToNext(); else { savePos(); markCompleted(); } });
 /* background rollover watchdog: if a chapter ends while the app is in the
    background or the screen is off, 'ended' can be missed and no timeupdate
    fires after the final pause, leaving the player stuck at the chapter end.
@@ -1370,7 +1399,9 @@ function rolloverWatch(){
   if(!wantPlay || !audio.duration) return;
   const d = audio.duration, t = audio.currentTime || 0;
   if(t !== lastProgressT){ lastProgressT = t; lastProgressAt = Date.now(); }
-  if(t >= d - 0.5 && idx < CHAPTERS.length-1){
+  if(t >= d - 0.5 && idx >= CHAPTERS.length-1){
+    if(audio.paused || audio.ended){ savePos(); markCompleted(); }
+  } else if(t >= d - 0.5 && idx < CHAPTERS.length-1){
     if(audio.paused || audio.ended) advanceToNext();
   } else if(audio.paused && !audio.ended && t < d - 0.5
      && Date.now() - lastNudge > 4000){
@@ -1854,6 +1885,7 @@ applySpeed();
 restorePos();
 paintPlay();
 paintLastPlayed();
+paintBadges();
 checkForUpdate();
 logEvent("open");
 </script>
