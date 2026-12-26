@@ -296,7 +296,7 @@
 /* Bump on EVERY deploy (date.counter, always increasing): the app checks
    for a newer version when opened/woken and reloads itself while paused,
    so Tiffany never keeps listening on stale code after a fix ships. */
-const APP_VERSION = "2026-12-24.1";
+const APP_VERSION = "2026-12-25.1";
 const $ = id => document.getElementById(id);
 let appReady = false; /* set once the player state exists (end of script) */
 /* diagnostic line: which build is actually running, and in what container
@@ -1240,6 +1240,22 @@ function prefetchNext(){
   if(i >= CHAPTERS.length) return;
   const standby = otherAudio();
   if(standby.dataset.book === book && +standby.dataset.idx === i && standby.src) return;
+  /* Do not let the standby download starve the chapter that is playing
+     (Ch. 17, Dec 25: a 4-minute chapter stopped mid-chapter four times
+     while the 12.6 MB next chapter preloaded alongside it — on a weak
+     signal the playing stream buffer-underruns, goes silent, and a
+     silent hidden page's timers/network get suspended screen-off).
+     Wait until this chapter is fully buffered, or nearly over; the
+     timeupdate re-check below retries as buffering progresses. If the
+     standby still is not ready at the boundary, advanceToNext falls
+     back to loadChapter as before. */
+  if(wantPlay){
+    const dur = audio.duration || CHAPTERS[idx][1];
+    let bufferedEnd = 0;
+    try{ for(let r = 0; r < audio.buffered.length; r++) bufferedEnd = Math.max(bufferedEnd, audio.buffered.end(r)); }catch(e){}
+    const remaining = dur - (audio.currentTime || 0);
+    if(bufferedEnd < dur - 2 && remaining > 75) return;
+  }
   standby.dataset.book = book;
   standby.dataset.idx = i;
   standby.preload = "auto";
@@ -1302,6 +1318,7 @@ function advanceToNext(){
 let wantPlay = false, lastAdvance = 0;
 function playRobust(){
   wantPlay = true;
+  setSessionState("playing");
   /* first retries are immediate (promise chain, no timer): with the
      screen off, timers in a silent hidden page may not run until she
      wakes it, so a timer-only retry can strand the next chapter */
@@ -1348,16 +1365,58 @@ onAudio("canplay", ()=>{
    the watchdog and canplay keep retrying at their slower cadence. The
    end-of-chapter pause is left to the advance logic. */
 onAudio("pause", ()=>{
-  setSessionState("paused");
-  if(!wantPlay || audio.ended || !audio.src) return;
+  /* Only HER pause marks the media session paused. A system pause while
+     she wants playback must keep the session "playing", or the OS can
+     drop the audio task and refuse the auto-resume play() screen-off
+     (Ch. 17 stops, Dec 25). */
+  if(!wantPlay){ setSessionState("paused"); return; }
+  if(audio.ended || !audio.src) return;
   const d = audio.duration || 0, t = audio.currentTime || 0;
   if(d && t >= d - 0.75) return; /* chapter-end gap: advance handles it */
   systemPaused = true;
   const now = Date.now();
-  if(now - lastAutoResume < 3000) return;
+  if(now - lastAutoResume < 3000){
+    /* Throttled — but schedule the retry instead of dropping it: canplay
+       will not re-fire if data is already ready, and the watchdog
+       interval may not run in a silent hidden page, so a dropped retry
+       stranded playback until she woke the phone. */
+    const wait = 3200 - (now - lastAutoResume);
+    setTimeout(()=>{
+      if(wantPlay && audio.paused && !audio.ended && audio.src){
+        lastAutoResume = Date.now(); playRobust();
+      }
+    }, wait);
+    return;
+  }
   lastAutoResume = now;
   playRobust();
 });
+/* Buffer underrun mid-chapter (weak signal, screen off): the element is
+   NOT paused, so the pause handler above never fires — it just goes
+   silent, after which the hidden page can be suspended with its timers
+   and network, stranding her until she wakes the phone (Ch. 17, Dec 25).
+   'waiting'/'stalled' are media events, so they still fire hidden. Arm
+   the canplay resume, and if the clock still has not moved in 6s,
+   reload this chapter at this spot to force a fresh network request.
+   Guarded so a transient hiccup that recovers on its own, a chapter
+   start, or her own pause is never reloaded over. */
+function onStall(){
+  if(!wantPlay || audio.ended || !audio.src) return;
+  const at = audio.currentTime || 0;
+  if(at <= 2) return; /* chapter start: pendingAutoplay/canplay/error own it */
+  systemPaused = true;
+  const i = idx, book = currentBook.id;
+  setTimeout(()=>{
+    if(!wantPlay || idx !== i || currentBook.id !== book || audio.ended) return;
+    if((audio.currentTime || 0) - at > 1) return; /* recovered on its own */
+    if(audio.readyState > 2 && !audio.paused) return;
+    if(Date.now() - lastStallReload < 20000) return;
+    lastStallReload = Date.now();
+    loadChapter(i, audio.currentTime || at, true);
+  }, 6000);
+}
+onAudio("waiting", onStall);
+onAudio("stalled", onStall);
 onAudio("timeupdate", ()=>{
   if(!wantPlay || !audio.duration || idx >= CHAPTERS.length-1) return;
   if(Date.now() - lastAdvance <= 2500) return;
@@ -1378,13 +1437,36 @@ onAudio("error", ()=>{
   const at = audio.currentTime || 0, i = idx;
   setTimeout(()=>{ if(wantPlay && idx === i) loadChapter(i, at, true); }, 1200);
 });
+let lastPosState = 0;
 function updTimes(){
   const d = audio.duration || CHAPTERS[idx][1];
   $("t-cur").textContent = fmt(curTime());
   $("t-book").textContent = "Book " + fmt(bookPos()) + " / " + fmt(TOTAL);
   $("seek").value = d ? Math.round(curTime() / d * 1000) : 0;
+  /* Keep the OS media session's position current (throttled): a session
+     with no position state can be treated as not really playing, which
+     risks the audio task screen-off. */
+  const now = Date.now();
+  if(d > 0 && now - lastPosState > 5000 && "mediaSession" in navigator
+     && navigator.mediaSession.setPositionState){
+    lastPosState = now;
+    try{ navigator.mediaSession.setPositionState({
+      duration: d, playbackRate: audio.playbackRate || 1,
+      position: Math.min(Math.max(curTime(), 0), d) }); }catch(e){}
+  }
 }
 onAudio("timeupdate", ()=>{ updTimes(); });
+/* Deferred standby prefetch (see prefetchNext) retries from timeupdate,
+   a media event that keeps firing screen-off while audio flows — timers
+   in a hidden page cannot be relied on for this. */
+let lastPrefetchCheckT = -10;
+onAudio("timeupdate", ()=>{
+  if(!wantPlay) return;
+  const t = audio.currentTime || 0;
+  if(Math.abs(t - lastPrefetchCheckT) < 5) return;
+  lastPrefetchCheckT = t;
+  prefetchNext();
+});
 onAudio("ended", ()=>{ if(idx < CHAPTERS.length-1) advanceToNext(); else { savePos(); markCompleted(); } });
 /* background rollover watchdog: if a chapter ends while the app is in the
    background or the screen is off, 'ended' can be missed and no timeupdate
@@ -1472,6 +1554,7 @@ const speedBtn = $("speed-btn");
 speedBtn.onclick = ()=>{
   speedIdx = (speedIdx + 1) % SPEEDS.length;
   audio.playbackRate = SPEEDS[speedIdx];
+  otherAudio().playbackRate = SPEEDS[speedIdx];
   speedBtn.textContent = SPEEDS[speedIdx] + "×";
   try{ localStorage.setItem(speedKey(currentBook.id), String(SPEEDS[speedIdx])); }catch(e){}
   savePos();
