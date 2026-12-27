@@ -296,7 +296,7 @@
 /* Bump on EVERY deploy (date.counter, always increasing): the app checks
    for a newer version when opened/woken and reloads itself while paused,
    so Tiffany never keeps listening on stale code after a fix ships. */
-const APP_VERSION = "2026-12-27.1";
+const APP_VERSION = "2026-12-27.2";
 const $ = id => document.getElementById(id);
 let appReady = false; /* set once the player state exists (end of script) */
 /* diagnostic line: which build is actually running, and in what container
@@ -339,7 +339,7 @@ const CATALOG = [
     tags:"the fae princes nikki st crowe vicious lost boys dark romance romantasy why choose reverse harem fairytale retelling peter pan fae spicy" },
   { id:"den-of-vipers", title:"Den of Vipers", author:"K.A. Knight", series:"", n:0, ready:true, standalone:true,
     tags:"den of vipers k a knight roxy ryder kenzo garrett diesel dark romance why choose reverse harem mfmmm spicy possessive mafia gang vipers little bird standalone" },
-  { id:"wheres-molly", title:"Where's Molly", author:"H.D. Carlton", series:"", n:0, ready:true, standalone:true,
+  { id:"wheres-molly", title:"Where's Molly", author:"H.D. Carlton", series:"", n:0, ready:true, standalone:true, label:"Spin-off of Cat & Mouse Duet",
     tags:"where's molly wheres molly h d carlton hd carlton cat and mouse cat & mouse spin-off novella molly cage dark romance haunting adeline hunting adeline zade addie vigilante killer pigs revenge trauma stalker possessive spicy standalone" }
 ];
 function coverFor(b){ if(b.standalone) return (window.COVERS && window.COVERS[b.id]) || ""; return (window.COVERS && window.COVERS[b.n]) || window.COVER_DATA || ""; }
@@ -353,7 +353,7 @@ function resultCard(b){
      a text-only card, never a broken-image icon */
   if(!coverFor(b)) btn.querySelector("img").style.display = "none";
   btn.querySelector(".t").textContent = b.title;
-  btn.querySelector(".a").textContent = b.author + (b.series ? " · " + b.series + " #" + b.n : "");
+  btn.querySelector(".a").textContent = b.author + (b.series ? " · " + b.series + " #" + b.n : (b.label ? " · " + b.label : ""));
   if(b.ready) btn.onclick = ()=>openBook(b);
   return btn;
 }
@@ -406,7 +406,7 @@ CATALOG.filter(b=>b.standalone).forEach(b=>{
   btn.querySelector("img").src = coverFor(b);
   if(!coverFor(b)) btn.querySelector("img").style.display = "none";
   btn.querySelector(".t").textContent = b.title;
-  btn.querySelector(".a").textContent = b.author + " · Standalone";
+  btn.querySelector(".a").textContent = b.author + " · " + (b.label || "Standalone");
   if(b.ready) btn.onclick = ()=>openBook(b);
   standaloneBox.appendChild(btn);
 });
@@ -1255,7 +1255,7 @@ function paintBookHead(){
   $("book-title").textContent = currentBook.title;
   $("book-author").textContent = currentBook.author;
   const h = Math.floor(TOTAL/3600), m = Math.floor((TOTAL%3600)/60);
-  $("book-sub").textContent = (currentBook.series ? currentBook.series + " · Book " + currentBook.n : "Standalone") + " · " + h + " hrs " + m + " mins";
+  $("book-sub").textContent = (currentBook.series ? currentBook.series + " · Book " + currentBook.n : (currentBook.label || "Standalone")) + " · " + h + " hrs " + m + " mins";
 }
 function openBook(b){
   /* tapping the book that is already loaded and playing (e.g. the
