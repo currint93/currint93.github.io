@@ -161,6 +161,14 @@
           <span class="badge">Books 1–4 ready</span>
         </div>
       </button>
+      <button class="card" id="series-card-web">
+        <img class="shelf" id="series-img-web" alt="The Web of Silence Duet">
+        <div class="meta">
+          <div class="t">The Web of Silence Duet</div>
+          <div class="a">Leigh Rivers &middot; 2 books</div>
+          <span class="badge">Book 1 ready</span>
+        </div>
+      </button>
     </div>
     <div id="lib-standalone">
       <div class="section-title">Standalone</div>
@@ -172,7 +180,7 @@
   <!-- SERIES -->
   <section class="view" id="view-series">
     <button class="back" id="series-back">&lsaquo; Back</button>
-    <div class="section-title" style="margin-top:6px">Vicious Lost Boys</div>
+    <div class="section-title" id="series-title" style="margin-top:6px">Vicious Lost Boys</div>
     <div id="series-books"></div>
   </section>
 
@@ -296,7 +304,7 @@
 /* Bump on EVERY deploy (date.counter, always increasing): the app checks
    for a newer version when opened/woken and reloads itself while paused,
    so Tiffany never keeps listening on stale code after a fix ships. */
-const APP_VERSION = "2026-12-27.3";
+const APP_VERSION = "2026-12-27.4";
 const $ = id => document.getElementById(id);
 let appReady = false; /* set once the player state exists (end of script) */
 /* diagnostic line: which build is actually running, and in what container
@@ -340,9 +348,11 @@ const CATALOG = [
   { id:"den-of-vipers", title:"Den of Vipers", author:"K.A. Knight", series:"", n:0, ready:true, standalone:true,
     tags:"den of vipers k a knight roxy ryder kenzo garrett diesel dark romance why choose reverse harem mfmmm spicy possessive mafia gang vipers little bird standalone" },
   { id:"wheres-molly", title:"Where's Molly", author:"H.D. Carlton", series:"", n:0, ready:true, standalone:true, label:"Spin-off of Cat & Mouse Duet",
-    tags:"where's molly wheres molly h d carlton hd carlton cat and mouse cat & mouse spin-off novella molly cage dark romance haunting adeline hunting adeline zade addie vigilante killer pigs revenge trauma stalker possessive spicy standalone" }
+    tags:"where's molly wheres molly h d carlton hd carlton cat and mouse cat & mouse spin-off novella molly cage dark romance haunting adeline hunting adeline zade addie vigilante killer pigs revenge trauma stalker possessive spicy standalone" },
+  { id:"little-stranger", title:"Little Stranger", author:"Leigh Rivers", series:"The Web of Silence Duet", n:1, ready:true,
+    tags:"little stranger leigh rivers web of silence duet malachi olivia dark romance taboo foster brother possessive obsessive stalker masked man spider tarantula chase primal spicy little liar" }
 ];
-function coverFor(b){ if(b.standalone) return (window.COVERS && window.COVERS[b.id]) || ""; return (window.COVERS && window.COVERS[b.n]) || window.COVER_DATA || ""; }
+function coverFor(b){ if(window.COVERS && window.COVERS[b.id]) return window.COVERS[b.id]; if(b.standalone) return ""; return (window.COVERS && window.COVERS[b.n]) || window.COVER_DATA || ""; }
 function resultCard(b){
   const btn = document.createElement("button");
   btn.className = "card";
@@ -371,7 +381,9 @@ $("q").addEventListener("input", ()=>{
 
 /* ---------- library ---------- */
 $("series-img").src = window.SERIES_IMG || window.COVER_DATA || "";
-$("series-card").onclick = ()=>show("series");
+$("series-img-web").src = (window.COVERS && window.COVERS["little-stranger"]) || "";
+$("series-card").onclick = ()=>{ renderSeries("Vicious Lost Boys"); show("series"); };
+$("series-card-web").onclick = ()=>{ renderSeries("The Web of Silence Duet"); show("series"); };
 document.querySelectorAll(".chip").forEach(ch=>{
   ch.onclick = ()=>{
     document.querySelectorAll(".chip").forEach(c=>c.classList.remove("on"));
@@ -384,7 +396,10 @@ document.querySelectorAll(".chip").forEach(ch=>{
 
 /* ---------- series page ---------- */
 const seriesBox = $("series-books");
-CATALOG.filter(b=>!b.standalone).forEach(b=>{
+function renderSeries(name){
+  $("series-title").textContent = name;
+  seriesBox.innerHTML = "";
+  CATALOG.filter(b=>!b.standalone && b.series === name).forEach(b=>{
   const btn = document.createElement("button");
   btn.className = "card";
   btn.innerHTML = '<img alt=""><div class="meta"><div class="t"></div><div class="a"></div>' +
@@ -394,7 +409,9 @@ CATALOG.filter(b=>!b.standalone).forEach(b=>{
   btn.querySelector(".a").textContent = "Book " + b.n + " · " + b.author;
   if(b.ready) btn.onclick = ()=>openBook(b);
   seriesBox.appendChild(btn);
-});
+  });
+}
+renderSeries("Vicious Lost Boys");
 
 /* ---------- standalone shelf ---------- */
 const standaloneBox = $("standalone-books");
@@ -586,6 +603,24 @@ const BOOK_CHAPTERS = {
   ["Chapter 18",630.29,"audio/wheres-molly/ch18.mp3"], ["Chapter 19",884.04,"audio/wheres-molly/ch19.mp3"], 
   ["Chapter 20",799.79,"audio/wheres-molly/ch20.mp3"], ["Epilogue",992.74,"audio/wheres-molly/epilogue.mp3"], 
   ["Extended Epilogue",458.98,"audio/wheres-molly/extended-epilogue.mp3"]
+  ],
+  "little-stranger": [
+  ["Chapter 1 · Olivia, aged 7",640.8,"audio/little-stranger/ch01.mp3"],
+  ["Chapter 2 · Olivia, aged 11",255.6,"audio/little-stranger/ch02.mp3"],
+  ["Chapter 3 · Olivia, aged 16",510.47,"audio/little-stranger/ch03.mp3"],
+  ["Chapter 4 · Olivia, aged 18",2087.52,"audio/little-stranger/ch04.mp3"],
+  ["Chapter 5 · Olivia",2506.22,"audio/little-stranger/ch05.mp3"],
+  ["Chapter 6 · Olivia",2276.39,"audio/little-stranger/ch06.mp3"],
+  ["Chapter 7 · Olivia",2137.1,"audio/little-stranger/ch07.mp3"],
+  ["Chapter 8 · Olivia",1324.1,"audio/little-stranger/ch08.mp3"],
+  ["Chapter 9 · Olivia",1334.62,"audio/little-stranger/ch09.mp3"],
+  ["Chapter 10 · Malachi",868.54,"audio/little-stranger/ch10.mp3"],
+  ["Chapter 11 · Malachi",1237.47,"audio/little-stranger/ch11.mp3"],
+  ["Chapter 12 · Malachi",1905.99,"audio/little-stranger/ch12.mp3"],
+  ["Chapter 13 · Malachi",1064.29,"audio/little-stranger/ch13.mp3"],
+  ["Chapter 14 · Malachi",844.81,"audio/little-stranger/ch14.mp3"],
+  ["Chapter 15 · Malachi",920.35,"audio/little-stranger/ch15.mp3"],
+  ["Epilogue",2622.56,"audio/little-stranger/epilogue.mp3"]
   ]
 };
 /* per-book player state: swapped by setBookChapters() whenever a book opens */
