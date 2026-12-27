@@ -296,7 +296,7 @@
 /* Bump on EVERY deploy (date.counter, always increasing): the app checks
    for a newer version when opened/woken and reloads itself while paused,
    so Tiffany never keeps listening on stale code after a fix ships. */
-const APP_VERSION = "2026-12-26.1";
+const APP_VERSION = "2026-12-27.1";
 const $ = id => document.getElementById(id);
 let appReady = false; /* set once the player state exists (end of script) */
 /* diagnostic line: which build is actually running, and in what container
@@ -338,7 +338,9 @@ const CATALOG = [
   { id:"fae-princes", title:"The Fae Princes", author:"Nikki St. Crowe", series:"Vicious Lost Boys", n:4, ready:true,
     tags:"the fae princes nikki st crowe vicious lost boys dark romance romantasy why choose reverse harem fairytale retelling peter pan fae spicy" },
   { id:"den-of-vipers", title:"Den of Vipers", author:"K.A. Knight", series:"", n:0, ready:true, standalone:true,
-    tags:"den of vipers k a knight roxy ryder kenzo garrett diesel dark romance why choose reverse harem mfmmm spicy possessive mafia gang vipers little bird standalone" }
+    tags:"den of vipers k a knight roxy ryder kenzo garrett diesel dark romance why choose reverse harem mfmmm spicy possessive mafia gang vipers little bird standalone" },
+  { id:"wheres-molly", title:"Where's Molly", author:"H.D. Carlton", series:"", n:0, ready:true, standalone:true,
+    tags:"where's molly wheres molly h d carlton hd carlton cat and mouse cat & mouse spin-off novella molly cage dark romance haunting adeline hunting adeline zade addie vigilante killer pigs revenge trauma stalker possessive spicy standalone" }
 ];
 function coverFor(b){ if(b.standalone) return (window.COVERS && window.COVERS[b.id]) || ""; return (window.COVERS && window.COVERS[b.n]) || window.COVER_DATA || ""; }
 function resultCard(b){
@@ -570,6 +572,20 @@ const BOOK_CHAPTERS = {
   ["Chapter 70",415.0,"audio/den-of-vipers/ch70.mp3"],
   ["Epilogue",522.0,"audio/den-of-vipers/epilogue.mp3"],
   ["Bonus Scenes",3176.4,"audio/den-of-vipers/bonus.mp3"]
+  ],
+  "wheres-molly": [
+  ["Prologue",268.0,"audio/wheres-molly/prologue.mp3"], ["Chapter 1",1265.04,"audio/wheres-molly/ch01.mp3"], 
+  ["Chapter 2",1029.07,"audio/wheres-molly/ch02.mp3"], ["Chapter 3",535.84,"audio/wheres-molly/ch03.mp3"], 
+  ["Chapter 4",748.48,"audio/wheres-molly/ch04.mp3"], ["Chapter 5",942.18,"audio/wheres-molly/ch05.mp3"], 
+  ["Chapter 6",789.52,"audio/wheres-molly/ch06.mp3"], ["Chapter 7",1411.17,"audio/wheres-molly/ch07.mp3"], 
+  ["Chapter 8",1679.24,"audio/wheres-molly/ch08.mp3"], ["Chapter 9",1776.94,"audio/wheres-molly/ch09.mp3"], 
+  ["Chapter 10",1261.86,"audio/wheres-molly/ch10.mp3"], ["Chapter 11",1252.66,"audio/wheres-molly/ch11.mp3"], 
+  ["Chapter 12",671.5,"audio/wheres-molly/ch12.mp3"], ["Chapter 13",964.33,"audio/wheres-molly/ch13.mp3"], 
+  ["Chapter 14",836.02,"audio/wheres-molly/ch14.mp3"], ["Chapter 15",817.99,"audio/wheres-molly/ch15.mp3"], 
+  ["Chapter 16",1007.29,"audio/wheres-molly/ch16.mp3"], ["Chapter 17",874.43,"audio/wheres-molly/ch17.mp3"], 
+  ["Chapter 18",630.29,"audio/wheres-molly/ch18.mp3"], ["Chapter 19",884.04,"audio/wheres-molly/ch19.mp3"], 
+  ["Chapter 20",799.79,"audio/wheres-molly/ch20.mp3"], ["Epilogue",992.74,"audio/wheres-molly/epilogue.mp3"], 
+  ["Extended Epilogue",458.98,"audio/wheres-molly/extended-epilogue.mp3"]
   ]
 };
 /* per-book player state: swapped by setBookChapters() whenever a book opens */
