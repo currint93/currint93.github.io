@@ -296,7 +296,7 @@
 /* Bump on EVERY deploy (date.counter, always increasing): the app checks
    for a newer version when opened/woken and reloads itself while paused,
    so Tiffany never keeps listening on stale code after a fix ships. */
-const APP_VERSION = "2026-12-25.2";
+const APP_VERSION = "2026-12-26.1";
 const $ = id => document.getElementById(id);
 let appReady = false; /* set once the player state exists (end of script) */
 /* diagnostic line: which build is actually running, and in what container
@@ -839,8 +839,37 @@ function upsertPosition(row){
     if(error) sb.from("positions").upsert(row).then(()=>{}, ()=>{});
   }, ()=>{ sb.from("positions").upsert(row).then(()=>{}, ()=>{}); });
 }
+/* ---------- name-only listeners (Dec 26, 2026, Tiffany's ask) ----------
+   People who only entered a name (never signed in) used to be invisible
+   on Tiffany's Listeners tab: positions rows need a real account.
+   Now, once they actually press play, their place is reported to the
+   insert-only anon_places table under their name + random device id.
+   RLS (SQL Tiffany runs once in Supabase): anybody may INSERT, nobody
+   may read/update/delete except the owner account may SELECT — so
+   ordinary listeners still never see anybody else, and nothing here
+   can move anybody's place. Until that SQL is run the insert just
+   fails silently and playback is untouched. Signed-in listeners keep
+   using positions exactly as before (no double-reporting). */
+let lastAnonPush = 0, anonHasPlayed = false;
+function anonPush(force){
+  if(!sb || syncUser || !anonHasPlayed) return;
+  const now = Date.now();
+  if(now - lastAnonPush < (force ? 10000 : 60000)) return;
+  lastAnonPush = now;
+  try{
+    sb.from("anon_places").insert({
+      device_id: deviceId(),
+      display_name: (currentProfile || "").slice(0, 40),
+      book_id: currentBook.id,
+      chapter_idx: idx,
+      t: audio.currentTime || 0,
+      updated_at: new Date(now).toISOString()
+    }).then(()=>{}, ()=>{});
+  }catch(e){}
+}
 function syncPush(force){
-  if(!sb || !syncUser) return;
+  if(!sb) return;
+  if(!syncUser){ anonPush(force); return; }
   const now = Date.now();
   if(!force && now - lastPush < 15000) return;
   lastPush = now;
@@ -910,8 +939,8 @@ function syncPull(){
    never appears for them and nobody can see anybody else's places.
    The owner account (granted by an RLS policy in Supabase, no email
    hardcoded here) receives everybody's rows and the tab appears.
-   Only people who have signed in and synced a place have rows, so
-   someone who never signed in won't show here at all. */
+   Signed-in people come from positions; name-only people (Dec 26,
+   2026) come from anon_places, owner-read only. */
 function escHtml(s){
   return String(s == null ? "" : s).replace(/[&<>"']/g,
     c=>({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
@@ -936,30 +965,61 @@ function loadEverybodyPlaces(){
   if(!sb || !syncUser){ tab.style.display = "none"; box.innerHTML = ""; return; }
   /* Owner always gets the third tab once signed in, even before any
      other listener has synced a place. */
-  if(isOwnerAccount()) tab.style.display = "block";
-  sb.from("positions").select("*").order("updated_at", { ascending: false }).then(({data, error})=>{
-    if(error || !data){
-      if(isOwnerAccount()){ tab.style.display = "block";
+  const owner = isOwnerAccount();
+  if(owner) tab.style.display = "block";
+  const posQ = sb.from("positions").select("*").order("updated_at", { ascending: false })
+    .then(r=>r, ()=>({ data: null, error: true }));
+  /* name-only places: fetched ONLY for the owner (RLS also refuses
+     everybody else), newest first, deduped to the latest row per
+     device+book below. Missing table (SQL not run yet) = no rows,
+     signed-in listeners still render. */
+  const anonQ = owner
+    ? sb.from("anon_places").select("*").order("updated_at", { ascending: false }).limit(1000)
+        .then(r=>r, ()=>({ data: null, error: true }))
+    : Promise.resolve({ data: [], error: null });
+  Promise.all([posQ, anonQ]).then(([posRes, anonRes])=>{
+    const posRows = (!posRes.error && posRes.data) ? posRes.data : null;
+    const anonRows = (!anonRes.error && anonRes.data) ? anonRes.data : [];
+    if(!posRows && !anonRows.length){
+      if(owner){ tab.style.display = "block";
         box.innerHTML = '<p class="hint" style="text-align:left">Couldn\'t load listener places right now. Tap Listeners again in a bit.</p>'; }
       else { tab.style.display = "none"; box.innerHTML = ""; }
       return; }
-    const others = data.filter(r=>r.user_id !== syncUser.id);
-    if(!others.length){
-      if(isOwnerAccount()){ tab.style.display = "block";
-        box.innerHTML = '<p class="hint" style="text-align:left">No other listeners yet. When somebody signs in and listens, where they are in their books will show up here.</p>'; }
+    const groups = [], byKey = {};
+    const signedNames = {};
+    (posRows || []).filter(r=>r.user_id !== syncUser.id).forEach(r=>{
+      const key = "acct:" + r.user_id;
+      if(!byKey[key]){
+        byKey[key] = { name: r.display_name || r.email || String(r.user_id).slice(0, 8), rows: [] };
+        groups.push(byKey[key]);
+      }
+      byKey[key].rows.push(r);
+      if(r.display_name) signedNames[r.display_name.toLowerCase()] = true;
+    });
+    const seenAnon = {};
+    anonRows.forEach(r=>{
+      if(!r.device_id || r.device_id === deviceId()) return; /* never list her own phone */
+      const dedupe = r.device_id + "|" + r.book_id;
+      if(seenAnon[dedupe]) return; /* rows are newest-first: first wins */
+      seenAnon[dedupe] = true;
+      /* if this name later signed in, the account group already covers them */
+      if(r.display_name && signedNames[r.display_name.toLowerCase()]) return;
+      const key = "dev:" + r.device_id;
+      if(!byKey[key]){
+        byKey[key] = { name: r.display_name || "Listener", rows: [] };
+        groups.push(byKey[key]);
+      }
+      byKey[key].rows.push(r);
+    });
+    if(!groups.length){
+      if(owner){ tab.style.display = "block";
+        box.innerHTML = '<p class="hint" style="text-align:left">No other listeners yet. When somebody listens, where they are in their books will show up here.</p>'; }
       else { tab.style.display = "none"; box.innerHTML = ""; }
       return; }
-    const groups = {}, order = [];
-    others.forEach(r=>{
-      if(!groups[r.user_id]){ groups[r.user_id] = []; order.push(r.user_id); }
-      groups[r.user_id].push(r);
-    });
     let html = "";
-    order.forEach(uid=>{
-      const rows = groups[uid];
-      const name = rows[0].display_name || rows[0].email || String(uid).slice(0, 8);
-      html += '<div class="ep-person"><div class="ep-name">' + escHtml(name) + '</div>';
-      rows.forEach(r=>{
+    groups.forEach(g=>{
+      html += '<div class="ep-person"><div class="ep-name">' + escHtml(g.name) + '</div>';
+      g.rows.forEach(r=>{
         const book = CATALOG.find(b=>b.id === r.book_id);
         const chapters = BOOK_CHAPTERS[r.book_id] || [];
         const label = chapters[r.chapter_idx] ? chapters[r.chapter_idx][0]
@@ -983,7 +1043,7 @@ function loadEverybodyPlaces(){
     });
     box.innerHTML = html;
     tab.style.display = "block";
-  }, ()=>{ if(!isOwnerAccount()){ tab.style.display = "none"; box.innerHTML = ""; } });
+  }, ()=>{ if(!owner){ tab.style.display = "none"; box.innerHTML = ""; } });
 }
 function startSyncClient(){
   sb = window.supabase.createClient(SYNC_CONFIG.url, SYNC_CONFIG.anonKey);
@@ -1533,7 +1593,7 @@ $("seek").addEventListener("input", ()=>{
 });
 const playBtn = $("play-btn");
 function paintPlay(){ playBtn.innerHTML = audio.paused ? "&#9654;" : "&#10074;&#10074;"; }
-onAudio("play", ()=>{ paintPlay(); savePos(); recordLastPlayed(); });
+onAudio("play", ()=>{ anonHasPlayed = true; paintPlay(); savePos(); recordLastPlayed(); });
 onAudio("pause", ()=>{ paintPlay(); savePos(); syncPush(true); });
 playBtn.onclick = ()=>{ if(audio.paused) playRobust(); else { wantPlay = false; pendingAutoplay = false; audio.pause(); } };
 $("back30").onclick = ()=>{
