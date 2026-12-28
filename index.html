@@ -304,7 +304,7 @@
 /* Bump on EVERY deploy (date.counter, always increasing): the app checks
    for a newer version when opened/woken and reloads itself while paused,
    so Tiffany never keeps listening on stale code after a fix ships. */
-const APP_VERSION = "2026-12-27.5";
+const APP_VERSION = "2026-12-28.1";
 const $ = id => document.getElementById(id);
 let appReady = false; /* set once the player state exists (end of script) */
 /* diagnostic line: which build is actually running, and in what container
@@ -605,22 +605,22 @@ const BOOK_CHAPTERS = {
   ["Extended Epilogue",465.69,"audio/wheres-molly/extended-epilogue.mp3"]
   ],
   "little-stranger": [
-  ["Chapter 1 · Olivia, aged 7",640.8,"audio/little-stranger/ch01.mp3"],
-  ["Chapter 2 · Olivia, aged 11",255.6,"audio/little-stranger/ch02.mp3"],
-  ["Chapter 3 · Olivia, aged 16",510.47,"audio/little-stranger/ch03.mp3"],
-  ["Chapter 4 · Olivia, aged 18",2087.52,"audio/little-stranger/ch04.mp3"],
-  ["Chapter 5 · Olivia",2506.22,"audio/little-stranger/ch05.mp3"],
-  ["Chapter 6 · Olivia",2276.39,"audio/little-stranger/ch06.mp3"],
-  ["Chapter 7 · Olivia",2137.1,"audio/little-stranger/ch07.mp3"],
-  ["Chapter 8 · Olivia",1324.1,"audio/little-stranger/ch08.mp3"],
-  ["Chapter 9 · Olivia",1334.62,"audio/little-stranger/ch09.mp3"],
-  ["Chapter 10 · Malachi",868.54,"audio/little-stranger/ch10.mp3"],
-  ["Chapter 11 · Malachi",1237.47,"audio/little-stranger/ch11.mp3"],
-  ["Chapter 12 · Malachi",1905.99,"audio/little-stranger/ch12.mp3"],
-  ["Chapter 13 · Malachi",1064.29,"audio/little-stranger/ch13.mp3"],
-  ["Chapter 14 · Malachi",844.81,"audio/little-stranger/ch14.mp3"],
-  ["Chapter 15 · Malachi",920.35,"audio/little-stranger/ch15.mp3"],
-  ["Epilogue",2622.56,"audio/little-stranger/epilogue.mp3"]
+  ["Chapter 1 · Olivia, aged 7",643.57,"audio/little-stranger/ch01.mp3"],
+  ["Chapter 2 · Olivia, aged 11",266.77,"audio/little-stranger/ch02.mp3"],
+  ["Chapter 3 · Olivia, aged 16",525.55,"audio/little-stranger/ch03.mp3"],
+  ["Chapter 4 · Olivia, aged 18",2125.07,"audio/little-stranger/ch04.mp3"],
+  ["Chapter 5 · Olivia",2693.69,"audio/little-stranger/ch05.mp3"],
+  ["Chapter 6 · Olivia",2342.67,"audio/little-stranger/ch06.mp3"],
+  ["Chapter 7 · Olivia",2185.55,"audio/little-stranger/ch07.mp3"],
+  ["Chapter 8 · Olivia",1350.75,"audio/little-stranger/ch08.mp3"],
+  ["Chapter 9 · Olivia",1329.32,"audio/little-stranger/ch09.mp3"],
+  ["Chapter 10 · Malachi",859.9,"audio/little-stranger/ch10.mp3"],
+  ["Chapter 11 · Malachi",1234.15,"audio/little-stranger/ch11.mp3"],
+  ["Chapter 12 · Malachi",1886.1,"audio/little-stranger/ch12.mp3"],
+  ["Chapter 13 · Malachi",1090.05,"audio/little-stranger/ch13.mp3"],
+  ["Chapter 14 · Malachi",865.71,"audio/little-stranger/ch14.mp3"],
+  ["Chapter 15 · Malachi",944.75,"audio/little-stranger/ch15.mp3"],
+  ["Epilogue",2698.27,"audio/little-stranger/epilogue.mp3"]
   ]
 };
 /* per-book player state: swapped by setBookChapters() whenever a book opens */
