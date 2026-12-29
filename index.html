@@ -304,7 +304,7 @@
 /* Bump on EVERY deploy (date.counter, always increasing): the app checks
    for a newer version when opened/woken and reloads itself while paused,
    so Tiffany never keeps listening on stale code after a fix ships. */
-const APP_VERSION = "2026-12-28.1";
+const APP_VERSION = "2026-12-29.1";
 const $ = id => document.getElementById(id);
 let appReady = false; /* set once the player state exists (end of script) */
 /* diagnostic line: which build is actually running, and in what container
@@ -350,7 +350,9 @@ const CATALOG = [
   { id:"wheres-molly", title:"Where's Molly", author:"H.D. Carlton", series:"", n:0, ready:true, standalone:true, label:"Spin-off of Cat & Mouse Duet",
     tags:"where's molly wheres molly h d carlton hd carlton cat and mouse cat & mouse spin-off novella molly cage dark romance haunting adeline hunting adeline zade addie vigilante killer pigs revenge trauma stalker possessive spicy standalone" },
   { id:"little-stranger", title:"Little Stranger", author:"Leigh Rivers", series:"The Web of Silence Duet", n:1, ready:true,
-    tags:"little stranger leigh rivers web of silence duet malachi olivia dark romance taboo foster brother possessive obsessive stalker masked man spider tarantula chase primal spicy little liar" }
+    tags:"little stranger leigh rivers web of silence duet malachi olivia dark romance taboo foster brother possessive obsessive stalker masked man spider tarantula chase primal spicy little liar" },
+  { id:"credence", title:"Credence", author:"Penelope Douglas", series:"", n:0, ready:true, standalone:true,
+    tags:"credence penelope douglas dark romance taboo step uncle mountain cabin colorado winter snowed in forced proximity why choose reverse harem age gap possessive spicy standalone tiernan jake noah kaleb" }
 ];
 function coverFor(b){ if(window.COVERS && window.COVERS[b.id]) return window.COVERS[b.id]; if(b.standalone) return ""; return (window.COVERS && window.COVERS[b.n]) || window.COVER_DATA || ""; }
 function resultCard(b){
@@ -621,6 +623,46 @@ const BOOK_CHAPTERS = {
   ["Chapter 14 · Malachi",865.71,"audio/little-stranger/ch14.mp3"],
   ["Chapter 15 · Malachi",944.75,"audio/little-stranger/ch15.mp3"],
   ["Epilogue",2698.27,"audio/little-stranger/epilogue.mp3"]
+  ],
+  "credence": [
+  ["Chapter 1",1243.20,"audio/credence/ch01.mp3"],
+  ["Chapter 2",2639.45,"audio/credence/ch02.mp3"],
+  ["Chapter 3",2467.47,"audio/credence/ch03.mp3"],
+  ["Chapter 4",2552.98,"audio/credence/ch04.mp3"],
+  ["Chapter 5",1620.61,"audio/credence/ch05.mp3"],
+  ["Chapter 6",2981.27,"audio/credence/ch06.mp3"],
+  ["Chapter 7",3005.43,"audio/credence/ch07.mp3"],
+  ["Chapter 8",2897.31,"audio/credence/ch08.mp3"],
+  ["Chapter 9",2175.90,"audio/credence/ch09.mp3"],
+  ["Chapter 10",2895.68,"audio/credence/ch10.mp3"],
+  ["Chapter 11",2079.32,"audio/credence/ch11.mp3"],
+  ["Chapter 12",1477.27,"audio/credence/ch12.mp3"],
+  ["Chapter 13",845.20,"audio/credence/ch13.mp3"],
+  ["Chapter 14",1234.37,"audio/credence/ch14.mp3"],
+  ["Chapter 15",2726.95,"audio/credence/ch15.mp3"],
+  ["Chapter 16",2350.85,"audio/credence/ch16.mp3"],
+  ["Chapter 17",2361.20,"audio/credence/ch17.mp3"],
+  ["Chapter 18",803.62,"audio/credence/ch18.mp3"],
+  ["Chapter 19",2461.16,"audio/credence/ch19.mp3"],
+  ["Chapter 20",1215.96,"audio/credence/ch20.mp3"],
+  ["Chapter 21",1782.58,"audio/credence/ch21.mp3"],
+  ["Chapter 22",712.95,"audio/credence/ch22.mp3"],
+  ["Chapter 23",2921.38,"audio/credence/ch23.mp3"],
+  ["Chapter 24",2947.84,"audio/credence/ch24.mp3"],
+  ["Chapter 25",1343.03,"audio/credence/ch25.mp3"],
+  ["Chapter 26",647.82,"audio/credence/ch26.mp3"],
+  ["Chapter 27",1029.73,"audio/credence/ch27.mp3"],
+  ["Chapter 28",655.51,"audio/credence/ch28.mp3"],
+  ["Chapter 29",1673.13,"audio/credence/ch29.mp3"],
+  ["Chapter 30",1510.96,"audio/credence/ch30.mp3"],
+  ["Chapter 31",1033.97,"audio/credence/ch31.mp3"],
+  ["Chapter 32",1181.39,"audio/credence/ch32.mp3"],
+  ["Chapter 33",1614.34,"audio/credence/ch33.mp3"],
+  ["Chapter 34",1880.53,"audio/credence/ch34.mp3"],
+  ["Chapter 35",1278.73,"audio/credence/ch35.mp3"],
+  ["Chapter 36",971.14,"audio/credence/ch36.mp3"],
+  ["Epilogue",968.64,"audio/credence/epilogue.mp3"],
+  ["Bonus Scene",1483.63,"audio/credence/bonus-scene.mp3"]
   ]
 };
 /* per-book player state: swapped by setBookChapters() whenever a book opens */
