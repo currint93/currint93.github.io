@@ -158,7 +158,7 @@
         <div class="meta">
           <div class="t">Vicious Lost Boys</div>
           <div class="a">Nikki St. Crowe &middot; 5 books</div>
-          <span class="badge">Books 1–4 ready &middot; Book 5 chapters landing</span>
+          <span class="badge">Books 1–5 ready</span>
         </div>
       </button>
       <button class="card" id="series-card-web">
@@ -304,7 +304,7 @@
 /* Bump on EVERY deploy (date.counter, always increasing): the app checks
    for a newer version when opened/woken and reloads itself while paused,
    so Tiffany never keeps listening on stale code after a fix ships. */
-const APP_VERSION = "2026-12-30.1";
+const APP_VERSION = "2026-12-30.2";
 const $ = id => document.getElementById(id);
 let appReady = false; /* set once the player state exists (end of script) */
 /* diagnostic line: which build is actually running, and in what container
@@ -345,7 +345,7 @@ const CATALOG = [
     tags:"their vicious darling nikki st crowe vicious lost boys dark romance romantasy why choose reverse harem fairytale retelling peter pan spicy" },
   { id:"fae-princes", title:"The Fae Princes", author:"Nikki St. Crowe", series:"Vicious Lost Boys", n:4, ready:true,
     tags:"the fae princes nikki st crowe vicious lost boys dark romance romantasy why choose reverse harem fairytale retelling peter pan fae spicy" },
-  { id:"never-queen", title:"The Never Queen", author:"Nikki St. Crowe", series:"Vicious Lost Boys", n:5, ready:false, partial:"Chapters landing",
+  { id:"never-queen", title:"The Never Queen", author:"Nikki St. Crowe", series:"Vicious Lost Boys", n:5, ready:true,
     tags:"the never queen nikki st crowe vicious lost boys dark romance romantasy why choose reverse harem fae spicy queen neverland winnie" },
   { id:"den-of-vipers", title:"Den of Vipers", author:"K.A. Knight", series:"", n:0, ready:true, standalone:true,
     tags:"den of vipers k a knight roxy ryder kenzo garrett diesel dark romance why choose reverse harem mfmmm spicy possessive mafia gang vipers little bird standalone" },
@@ -521,7 +521,7 @@ const BOOK_CHAPTERS = {
   ["Chapter 34",385.6,"audio/fae-princes/ch34.mp3"], ["Epilogue",236.1,"audio/fae-princes/epilogue.mp3"]
   ],
   "never-queen": [
-  /* Chapters 1-24 uploaded Dec 30, 2026; 25-37 still rendering, add as they land, then drop partial flag. */
+  /* All 37 chapters, ear-unchecked flag-on-listen Dec 30, 2026. */
   ["Chapter 1",696.22,"audio/never-queen/ch01.mp3"],
   ["Chapter 2",650.62,"audio/never-queen/ch02.mp3"],
   ["Chapter 3",631.09,"audio/never-queen/ch03.mp3"],
@@ -545,7 +545,20 @@ const BOOK_CHAPTERS = {
   ["Chapter 21",810.07,"audio/never-queen/ch21.mp3"],
   ["Chapter 22",573.72,"audio/never-queen/ch22.mp3"],
   ["Chapter 23",279.47,"audio/never-queen/ch23.mp3"],
-  ["Chapter 24",462.45,"audio/never-queen/ch24.mp3"]
+  ["Chapter 24",462.45,"audio/never-queen/ch24.mp3"],
+  ["Chapter 25",422.37,"audio/never-queen/ch25.mp3"],
+  ["Chapter 26",137.11,"audio/never-queen/ch26.mp3"],
+  ["Chapter 27",255.28,"audio/never-queen/ch27.mp3"],
+  ["Chapter 28",357.76,"audio/never-queen/ch28.mp3"],
+  ["Chapter 29",381.21,"audio/never-queen/ch29.mp3"],
+  ["Chapter 30",524.7,"audio/never-queen/ch30.mp3"],
+  ["Chapter 31",366.9,"audio/never-queen/ch31.mp3"],
+  ["Chapter 32",319.82,"audio/never-queen/ch32.mp3"],
+  ["Chapter 33",450.62,"audio/never-queen/ch33.mp3"],
+  ["Chapter 34",343.77,"audio/never-queen/ch34.mp3"],
+  ["Chapter 35",592.48,"audio/never-queen/ch35.mp3"],
+  ["Chapter 36",569.25,"audio/never-queen/ch36.mp3"],
+  ["Chapter 37",928.58,"audio/never-queen/ch37.mp3"]
   ],
   "den-of-vipers": [
   ["Chapter 1",525.5,"audio/den-of-vipers/ch01.mp3"],
