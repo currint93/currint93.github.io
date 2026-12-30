@@ -154,11 +154,11 @@
     <div id="lib-series">
       <div class="section-title">Series</div>
       <button class="card" id="series-card">
-        <img class="shelf" id="series-img" alt="Vicious Lost Boys &mdash; all four books">
+        <img class="shelf" id="series-img" alt="Vicious Lost Boys &mdash; all five books">
         <div class="meta">
           <div class="t">Vicious Lost Boys</div>
-          <div class="a">Nikki St. Crowe &middot; 4 books</div>
-          <span class="badge">Books 1–4 ready</span>
+          <div class="a">Nikki St. Crowe &middot; 5 books</div>
+          <span class="badge">Books 1–4 ready &middot; Book 5 chapters landing</span>
         </div>
       </button>
       <button class="card" id="series-card-web">
@@ -304,7 +304,7 @@
 /* Bump on EVERY deploy (date.counter, always increasing): the app checks
    for a newer version when opened/woken and reloads itself while paused,
    so Tiffany never keeps listening on stale code after a fix ships. */
-const APP_VERSION = "2026-12-29.5";
+const APP_VERSION = "2026-12-30.1";
 const $ = id => document.getElementById(id);
 let appReady = false; /* set once the player state exists (end of script) */
 /* diagnostic line: which build is actually running, and in what container
@@ -345,6 +345,8 @@ const CATALOG = [
     tags:"their vicious darling nikki st crowe vicious lost boys dark romance romantasy why choose reverse harem fairytale retelling peter pan spicy" },
   { id:"fae-princes", title:"The Fae Princes", author:"Nikki St. Crowe", series:"Vicious Lost Boys", n:4, ready:true,
     tags:"the fae princes nikki st crowe vicious lost boys dark romance romantasy why choose reverse harem fairytale retelling peter pan fae spicy" },
+  { id:"never-queen", title:"The Never Queen", author:"Nikki St. Crowe", series:"Vicious Lost Boys", n:5, ready:false, partial:"Chapters landing",
+    tags:"the never queen nikki st crowe vicious lost boys dark romance romantasy why choose reverse harem fae spicy queen neverland winnie" },
   { id:"den-of-vipers", title:"Den of Vipers", author:"K.A. Knight", series:"", n:0, ready:true, standalone:true,
     tags:"den of vipers k a knight roxy ryder kenzo garrett diesel dark romance why choose reverse harem mfmmm spicy possessive mafia gang vipers little bird standalone" },
   { id:"wheres-molly", title:"Where's Molly", author:"H.D. Carlton", series:"", n:0, ready:true, standalone:true, label:"Spin-off of Cat & Mouse Duet",
@@ -359,7 +361,7 @@ function resultCard(b){
   const btn = document.createElement("button");
   btn.className = "card";
   btn.innerHTML = '<img alt=""><div class="meta"><div class="t"></div><div class="a"></div>' +
-    (b.ready ? '<span class="badge" data-badge="' + b.id + '">Ready</span>' : '<span class="badge soon">Not built yet</span>') + '</div>';
+    (b.partial ? '<span class="badge soon" data-badge="' + b.id + '">' + b.partial + '</span>' : (b.ready ? '<span class="badge" data-badge="' + b.id + '">Ready</span>' : '<span class="badge soon">Not built yet</span>')) + '</div>';
   btn.querySelector("img").src = coverFor(b);
   /* a book with no cover art yet (e.g. Den of Vipers, not built yet) gets
      a text-only card, never a broken-image icon */
@@ -405,7 +407,7 @@ function renderSeries(name){
   const btn = document.createElement("button");
   btn.className = "card";
   btn.innerHTML = '<img alt=""><div class="meta"><div class="t"></div><div class="a"></div>' +
-    (b.ready ? '<span class="badge" data-badge="' + b.id + '">Ready</span>' : '<span class="badge soon">Not built yet</span>') + '</div>';
+    (b.partial ? '<span class="badge soon" data-badge="' + b.id + '">' + b.partial + '</span>' : (b.ready ? '<span class="badge" data-badge="' + b.id + '">Ready</span>' : '<span class="badge soon">Not built yet</span>')) + '</div>';
   btn.querySelector("img").src = coverFor(b);
   btn.querySelector(".t").textContent = b.title;
   btn.querySelector(".a").textContent = "Book " + b.n + " · " + b.author;
@@ -421,7 +423,7 @@ CATALOG.filter(b=>b.standalone).forEach(b=>{
   const btn = document.createElement("button");
   btn.className = "card";
   btn.innerHTML = '<img alt=""><div class="meta"><div class="t"></div><div class="a"></div>' +
-    (b.ready ? '<span class="badge" data-badge="' + b.id + '">Ready</span>' : '<span class="badge soon">Not built yet</span>') + '</div>';
+    (b.partial ? '<span class="badge soon" data-badge="' + b.id + '">' + b.partial + '</span>' : (b.ready ? '<span class="badge" data-badge="' + b.id + '">Ready</span>' : '<span class="badge soon">Not built yet</span>')) + '</div>';
   btn.querySelector("img").src = coverFor(b);
   if(!coverFor(b)) btn.querySelector("img").style.display = "none";
   btn.querySelector(".t").textContent = b.title;
@@ -517,6 +519,33 @@ const BOOK_CHAPTERS = {
   ["Chapter 30",149.4,"audio/fae-princes/ch30.mp3"], ["Chapter 31",332.2,"audio/fae-princes/ch31.mp3"],
   ["Chapter 32",379.6,"audio/fae-princes/ch32.mp3"], ["Chapter 33",247.1,"audio/fae-princes/ch33.mp3"],
   ["Chapter 34",385.6,"audio/fae-princes/ch34.mp3"], ["Epilogue",236.1,"audio/fae-princes/epilogue.mp3"]
+  ],
+  "never-queen": [
+  /* Chapters 1-24 uploaded Dec 30, 2026; 25-37 still rendering, add as they land, then drop partial flag. */
+  ["Chapter 1",696.22,"audio/never-queen/ch01.mp3"],
+  ["Chapter 2",650.62,"audio/never-queen/ch02.mp3"],
+  ["Chapter 3",631.09,"audio/never-queen/ch03.mp3"],
+  ["Chapter 4",794.66,"audio/never-queen/ch04.mp3"],
+  ["Chapter 5",505.83,"audio/never-queen/ch05.mp3"],
+  ["Chapter 6",306.17,"audio/never-queen/ch06.mp3"],
+  ["Chapter 7",482.93,"audio/never-queen/ch07.mp3"],
+  ["Chapter 8",576.74,"audio/never-queen/ch08.mp3"],
+  ["Chapter 9",689.73,"audio/never-queen/ch09.mp3"],
+  ["Chapter 10",985.5,"audio/never-queen/ch10.mp3"],
+  ["Chapter 11",418.27,"audio/never-queen/ch11.mp3"],
+  ["Chapter 12",408.78,"audio/never-queen/ch12.mp3"],
+  ["Chapter 13",594.42,"audio/never-queen/ch13.mp3"],
+  ["Chapter 14",466.11,"audio/never-queen/ch14.mp3"],
+  ["Chapter 15",292.04,"audio/never-queen/ch15.mp3"],
+  ["Chapter 16",587.08,"audio/never-queen/ch16.mp3"],
+  ["Chapter 17",429.33,"audio/never-queen/ch17.mp3"],
+  ["Chapter 18",375.27,"audio/never-queen/ch18.mp3"],
+  ["Chapter 19",795.88,"audio/never-queen/ch19.mp3"],
+  ["Chapter 20",579.65,"audio/never-queen/ch20.mp3"],
+  ["Chapter 21",810.07,"audio/never-queen/ch21.mp3"],
+  ["Chapter 22",573.72,"audio/never-queen/ch22.mp3"],
+  ["Chapter 23",279.47,"audio/never-queen/ch23.mp3"],
+  ["Chapter 24",462.45,"audio/never-queen/ch24.mp3"]
   ],
   "den-of-vipers": [
   ["Chapter 1",525.5,"audio/den-of-vipers/ch01.mp3"],
@@ -1212,6 +1241,7 @@ function savedPosFor(profile, bookId){
    count too. Re-listening never un-completes it. */
 function doneKey(bookId){ return "nk2-done-" + currentProfile + "-" + bookId; }
 function isCompleted(b){
+  if(b.partial) return false;
   try{
     if(localStorage.getItem(doneKey(b.id))) return true;
     const chs = BOOK_CHAPTERS[b.id];
@@ -1224,13 +1254,14 @@ function isCompleted(b){
   return false;
 }
 function markCompleted(){
+  if(currentBook && currentBook.partial) return;
   try{ localStorage.setItem(doneKey(currentBook.id), "1"); }catch(e){}
   paintBadges();
 }
 function paintBadges(){
   document.querySelectorAll("[data-badge]").forEach(el=>{
     const b = CATALOG.find(x=>x.id === el.dataset.badge);
-    if(b && b.ready) el.textContent = isCompleted(b) ? "Completed" : "Ready";
+    if(b && b.ready) el.textContent = b.partial ? b.partial : (isCompleted(b) ? "Completed" : "Ready");
   });
 }
 function lastPlayedBook(){
