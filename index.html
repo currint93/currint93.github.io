@@ -304,7 +304,7 @@
 /* Bump on EVERY deploy (date.counter, always increasing): the app checks
    for a newer version when opened/woken and reloads itself while paused,
    so Tiffany never keeps listening on stale code after a fix ships. */
-const APP_VERSION = "2026-12-30.2";
+const APP_VERSION = "2026-12-31.1";
 const $ = id => document.getElementById(id);
 let appReady = false; /* set once the player state exists (end of script) */
 /* diagnostic line: which build is actually running, and in what container
@@ -354,7 +354,9 @@ const CATALOG = [
   { id:"little-stranger", title:"Little Stranger", author:"Leigh Rivers", series:"The Web of Silence Duet", n:1, ready:true,
     tags:"little stranger leigh rivers web of silence duet malachi olivia dark romance taboo foster brother possessive obsessive stalker masked man spider tarantula chase primal spicy little liar" },
   { id:"credence", title:"Credence", author:"Penelope Douglas", series:"", n:0, ready:true, standalone:true,
-    tags:"credence penelope douglas dark romance taboo step uncle mountain cabin colorado winter snowed in forced proximity why choose reverse harem age gap possessive spicy standalone tiernan jake noah kaleb" }
+    tags:"credence penelope douglas dark romance taboo step uncle mountain cabin colorado winter snowed in forced proximity why choose reverse harem age gap possessive spicy standalone tiernan jake noah kaleb" },
+  { id:"envy", title:"Envy", author:"C. L. Briar", series:"", n:0, ready:true, standalone:true, label:"Seven Princes #1",
+    tags:"envy c l briar cl briar seven princes seven deadly sins raw consuming romance dark romance evie silas possessive obsessive spicy standalone" }
 ];
 function coverFor(b){ if(window.COVERS && window.COVERS[b.id]) return window.COVERS[b.id]; if(b.standalone) return ""; return (window.COVERS && window.COVERS[b.n]) || window.COVER_DATA || ""; }
 function resultCard(b){
@@ -705,6 +707,63 @@ const BOOK_CHAPTERS = {
   ["Chapter 36",971.14,"audio/credence/ch36.mp3"],
   ["Epilogue",968.64,"audio/credence/epilogue.mp3"],
   ["Bonus Scene",1483.63,"audio/credence/bonus-scene.mp3"]
+  ],
+  "envy": [
+  ["Chapter 1",807.01,"audio/envy/ch01.mp3"],
+  ["Chapter 2",866.61,"audio/envy/ch02.mp3"],
+  ["Chapter 3",556.72,"audio/envy/ch03.mp3"],
+  ["Chapter 4",953.28,"audio/envy/ch04.mp3"],
+  ["Chapter 5",493.44,"audio/envy/ch05.mp3"],
+  ["Chapter 6",941.41,"audio/envy/ch06.mp3"],
+  ["Chapter 7",561.06,"audio/envy/ch07.mp3"],
+  ["Chapter 8",555.79,"audio/envy/ch08.mp3"],
+  ["Chapter 9",434.28,"audio/envy/ch09.mp3"],
+  ["Chapter 10",523.54,"audio/envy/ch10.mp3"],
+  ["Chapter 11",786.73,"audio/envy/ch11.mp3"],
+  ["Chapter 12",648.1,"audio/envy/ch12.mp3"],
+  ["Chapter 13",900.72,"audio/envy/ch13.mp3"],
+  ["Chapter 14",480.96,"audio/envy/ch14.mp3"],
+  ["Chapter 15",351.49,"audio/envy/ch15.mp3"],
+  ["Chapter 16",690.09,"audio/envy/ch16.mp3"],
+  ["Chapter 17",779.74,"audio/envy/ch17.mp3"],
+  ["Chapter 18",523.47,"audio/envy/ch18.mp3"],
+  ["Chapter 19",642.71,"audio/envy/ch19.mp3"],
+  ["Chapter 20",578.93,"audio/envy/ch20.mp3"],
+  ["Chapter 21",665.89,"audio/envy/ch21.mp3"],
+  ["Chapter 22",508.07,"audio/envy/ch22.mp3"],
+  ["Chapter 23",663.93,"audio/envy/ch23.mp3"],
+  ["Chapter 24",768.3,"audio/envy/ch24.mp3"],
+  ["Chapter 25",310.36,"audio/envy/ch25.mp3"],
+  ["Chapter 26",501.38,"audio/envy/ch26.mp3"],
+  ["Chapter 27",614.99,"audio/envy/ch27.mp3"],
+  ["Chapter 28",673.45,"audio/envy/ch28.mp3"],
+  ["Chapter 29",372.1,"audio/envy/ch29.mp3"],
+  ["Chapter 30",413.13,"audio/envy/ch30.mp3"],
+  ["Chapter 31",498.91,"audio/envy/ch31.mp3"],
+  ["Chapter 32",577.53,"audio/envy/ch32.mp3"],
+  ["Chapter 33",404.89,"audio/envy/ch33.mp3"],
+  ["Chapter 34",430.15,"audio/envy/ch34.mp3"],
+  ["Chapter 35",642.82,"audio/envy/ch35.mp3"],
+  ["Chapter 36",774.96,"audio/envy/ch36.mp3"],
+  ["Chapter 37",307.82,"audio/envy/ch37.mp3"],
+  ["Chapter 38",469.08,"audio/envy/ch38.mp3"],
+  ["Chapter 39",372.52,"audio/envy/ch39.mp3"],
+  ["Chapter 40",404.59,"audio/envy/ch40.mp3"],
+  ["Chapter 41",426.77,"audio/envy/ch41.mp3"],
+  ["Chapter 42",617.85,"audio/envy/ch42.mp3"],
+  ["Chapter 43",217.49,"audio/envy/ch43.mp3"],
+  ["Chapter 44",696.14,"audio/envy/ch44.mp3"],
+  ["Chapter 45",499.42,"audio/envy/ch45.mp3"],
+  ["Chapter 46",495.53,"audio/envy/ch46.mp3"],
+  ["Chapter 47",614.13,"audio/envy/ch47.mp3"],
+  ["Chapter 48",525.84,"audio/envy/ch48.mp3"],
+  ["Chapter 49",268.29,"audio/envy/ch49.mp3"],
+  ["Chapter 50",444.34,"audio/envy/ch50.mp3"],
+  ["Chapter 51",650.37,"audio/envy/ch51.mp3"],
+  ["Chapter 52",391.3,"audio/envy/ch52.mp3"],
+  ["Chapter 53",425.34,"audio/envy/ch53.mp3"],
+  ["Chapter 54",664.94,"audio/envy/ch54.mp3"],
+  ["Epilogue",1111.75,"audio/envy/epilogue.mp3"]
   ]
 };
 /* per-book player state: swapped by setBookChapters() whenever a book opens */
