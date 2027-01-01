@@ -166,7 +166,7 @@
         <div class="meta">
           <div class="t">The Web of Silence Duet</div>
           <div class="a">Leigh Rivers &middot; 2 books</div>
-          <span class="badge">Book 1 ready</span>
+          <span class="badge">Book 1 ready &middot; Book 2 not built yet</span>
         </div>
       </button>
       <button class="card" id="series-card-envy">
@@ -312,7 +312,7 @@
 /* Bump on EVERY deploy (date.counter, always increasing): the app checks
    for a newer version when opened/woken and reloads itself while paused,
    so Tiffany never keeps listening on stale code after a fix ships. */
-const APP_VERSION = "2026-12-31.2";
+const APP_VERSION = "2027-01-01.1";
 const $ = id => document.getElementById(id);
 let appReady = false; /* set once the player state exists (end of script) */
 /* diagnostic line: which build is actually running, and in what container
@@ -361,6 +361,8 @@ const CATALOG = [
     tags:"where's molly wheres molly h d carlton hd carlton cat and mouse cat & mouse spin-off novella molly cage dark romance haunting adeline hunting adeline zade addie vigilante killer pigs revenge trauma stalker possessive spicy standalone" },
   { id:"little-stranger", title:"Little Stranger", author:"Leigh Rivers", series:"The Web of Silence Duet", n:1, ready:true,
     tags:"little stranger leigh rivers web of silence duet malachi olivia dark romance taboo foster brother possessive obsessive stalker masked man spider tarantula chase primal spicy little liar" },
+  { id:"little-liar", title:"Little Liar", author:"Leigh Rivers", series:"The Web of Silence Duet", n:2, ready:false,
+    tags:"little liar leigh rivers web of silence duet malachi olivia dark romance taboo foster brother possessive obsessive stalker masked man spider tarantula chase primal spicy little stranger" },
   { id:"credence", title:"Credence", author:"Penelope Douglas", series:"", n:0, ready:true, standalone:true,
     tags:"credence penelope douglas dark romance taboo step uncle mountain cabin colorado winter snowed in forced proximity why choose reverse harem age gap possessive spicy standalone tiernan jake noah kaleb" },
   { id:"envy", title:"Envy", author:"C. L. Briar", series:"Seven Princes", n:1, ready:true,
