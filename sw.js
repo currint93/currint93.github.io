@@ -1,5 +1,5 @@
-const CACHE = "tiffs-audiobooks-v53";
-const SHELL = ["./", "./index.html", "./manifest.json", "./cover-data.js", "./icon-data.js", "./icon.svg", "./icon-192.svg", "./icon-512.svg"];
+const CACHE = "tiffs-audiobooks-v55";
+const SHELL = ["./", "./index.html", "./manifest.json", "./cover-data.js", "./icon-data.js", "./icon.svg", "./icon-192.svg", "./icon-512.svg", "./icon-180.png", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png"];
 self.addEventListener("install", e => {
   self.skipWaiting();
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)));
